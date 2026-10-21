@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "neon-pulse",
+  "title": "Neon Pulse",
+  "artist": "Bodybeat Studio \u00b7 instrumental demo",
+  "version": "1.0.0",
+  "duration": 72,
+  "bpm": 120,
+  "audio": "neon-pulse.wav",
+  "audioSha256": "755bf1e4580f52284047d84c8a63d0b76cc0f26c874d5725b3805656f1bc96c4",
+  "artwork": "artwork.svg",
+  "demo": true,
+  "maps": {
+    "easy": "easy.json",
+    "normal": "normal.json"
+  },
+  "sections": [
+    {
+      "time": 0,
+      "name": "Arrival"
+    },
+    {
+      "time": 4,
+      "name": "Find your rhythm"
+    },
+    {
+      "time": 16,
+      "name": "Build"
+    },
+    {
+      "time": 32,
+      "name": "The drop"
+    },
+    {
+      "time": 48,
+      "name": "Breathe"
+    },
+    {
+      "time": 56,
+      "name": "One more time"
+    },
+    {
+      "time": 68,
+      "name": "Afterglow"
+    }
+  ]
+}

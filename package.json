@@ -1,0 +1,33 @@
+{
+  "name": "bodybeat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "tsc -b && vite build",
+    "test": "node --experimental-strip-types --test src/core/*.test.ts",
+    "prepare:track": "python3 scripts/generate-track.py",
+    "prepare:model": "node scripts/prepare-model.mjs",
+    "check:content": "node --experimental-strip-types scripts/check-content.ts",
+    "format": "prettier --write src scripts vite.config.ts package.json tsconfig.json README.md docs/*.md",
+    "format:check": "prettier --check src scripts vite.config.ts package.json tsconfig.json README.md docs/*.md"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs-backend-webgpu": "4.22.0",
+    "@tensorflow/tfjs-converter": "4.22.0",
+    "@tensorflow/tfjs-core": "4.22.0",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "three": "0.179.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.10",
+    "@types/react-dom": "19.1.9",
+    "@types/three": "0.179.0",
+    "prettier": "3.6.2",
+    "typescript": "5.9.2",
+    "vite": "6.4.4"
+  }
+}

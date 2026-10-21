@@ -1,0 +1,364 @@
+Copy this into the coding agent:
+
+```text
+Build Bodybeat, a polished single-page browser rhythm game controlled by webcam body movements.
+
+The goal is a satisfying, replayable MVP: the player performs rhythmic arm sweeps, recognizable poses, and torso leans while targets approach through a neon concert stage. Prioritize responsive input, fair judgments, musical choreography, and clear feedback.
+
+Build the application, verify it, and provide instructions for running it. Keep work in a dedicated Bodybeat project; do not modify an unrelated repository. Follow applicable repository instructions and preserve existing user work.
+
+PRODUCT SCOPE
+
+Deliver:
+- One complete 60–90-second track.
+- Easy and Normal beatmaps for that track.
+- One polished environment.
+- Sweeps, pose gates, and leaning.
+- Webcam, body-range, and timing calibration.
+- Scores, combos, results, retry, and local personal bests.
+- Pause, tracking recovery, and reduced-effects settings.
+- A complete experience on one page, with overlays and state transitions.
+
+Target one player on a desktop or laptop with a webcam, HTTPS or localhost, and functioning WebGPU. Recommend headphones.
+
+Exclude accounts, multiplayer, online leaderboards, live music generation, arbitrary song uploads, automatic beatmap generation, kicks, jumps, and finger gestures.
+
+STACK
+
+Use:
+- TypeScript and Vite.
+- pnpm with a committed lockfile.
+- React and CSS for menus, settings, overlays, and results.
+- Three.js WebGLRenderer for the game scene.
+- TensorFlow.js with its WebGPU backend.
+- MoveNet SinglePose Lightning for body landmarks.
+- A dedicated Web Worker for pose inference.
+- Native Web Audio API for music, effects, and timing.
+- Versioned JSON manifests and beatmaps.
+- IndexedDB for calibration, settings, and personal bests.
+- Static hosting, with no required application backend.
+
+Use minimal dependencies and compatible pinned versions. Prefer locally served model files and application assets over runtime CDN dependencies.
+
+WebGPU is mandatory for pose inference. Detect actual adapter/backend initialization failures and show an actionable unsupported-device state. Do not silently substitute CPU or WebGL model inference.
+
+Rendering uses WebGL2 initially. Rendering and inference still share the physical GPU, so measure them together.
+
+ARCHITECTURE
+
+Separate these responsibilities:
+
+1. Session controller
+   Owns application states, loading, pause, recovery, and cleanup.
+
+2. Camera service
+   Owns permission, stream lifecycle, preview, frame delivery, and frame timestamps.
+
+3. Pose worker
+   Loads and warms MoveNet, initializes WebGPU, runs inference, and returns timestamped landmarks with confidence scores.
+
+4. Input interpreter
+   Converts landmarks into calibrated game coordinates and recognizes sweeps, poses, and leans.
+
+5. Audio transport
+   Owns song playback, playback position, effects, pause/resume, and clock conversion.
+
+6. Game engine
+   Owns event scheduling, judgments, scoring, combo, misses, and completion.
+
+7. Renderer
+   Displays targets, player markers, lighting, and effects from engine state.
+
+8. Content loader
+   Loads and validates track manifests, audio, beatmaps, and asset versions.
+
+Keep per-frame data and scene updates outside React's render cycle. React receives interface-level state updates.
+
+Keep recognition and scoring logic separable from browser APIs so meaningful deterministic tests are possible.
+
+TIMING AND INPUT PIPELINE
+
+Use the Web Audio timeline as the authoritative song clock.
+
+Every beatmap event has an exact timestamp relative to the decoded delivery audio. Derive target position from its scheduled hit time and current song position; do not accumulate target travel using frame counts.
+
+Use requestVideoFrameCallback where supported to process new camera frames. Handle its absence explicitly.
+
+Allow only one inference in flight. Skip frames while busy rather than building a queue. Transfer frames to the worker using a suitable supported browser mechanism, and release transferred resources promptly.
+
+Preserve frame timestamps through inference. Map input samples into the song timeline and apply calibrated timing offsets. Do not treat inference completion time as the original movement time.
+
+Document limitations of camera timestamp accuracy. Do not claim precise sensor capture times where the browser does not provide them.
+
+Use light smoothing. Separate visual smoothing from judgment filtering so attractive trails do not unnecessarily delay scoring.
+
+Ensure asynchronous input delivery cannot cause valid movements to be rejected merely because a render-loop miss check happened first. Use a bounded, documented judgment-finalization policy.
+
+CALIBRATION
+
+Provide a short guided setup that:
+- Shows a mirrored preview and landmark confidence.
+- Confirms the required body region is visible.
+- Establishes torso center and comfortable reach.
+- Verifies left/right controls match the mirrored presentation.
+- Establishes comfortable lean thresholds.
+- Provides repeatable timing calibration with clear instructions.
+- Allows recalibration from settings.
+
+Normalize movements using body-relative measurements. Do not require identical screen positions or reach distances from every player.
+
+Keep body geometry calibration separate from timing calibration.
+
+GAMEPLAY
+
+Implement three mechanics:
+
+A. Sweeps
+
+The indicated wrist crosses a large target region in the required direction near its scheduled time.
+
+Start with horizontal and diagonal sweeps.
+
+Requirements:
+- Correct arm.
+- Direction tolerance.
+- Swept-segment intersection between successive valid samples.
+- A minimum meaningful movement threshold relative to calibrated body size.
+- Exactly one judgment per target.
+- Stationary hands cannot repeatedly trigger targets.
+- Correct handling of simultaneous left/right targets.
+
+B. Pose gates
+
+Recognize three pose families:
+- Arms open.
+- Arms raised in a V.
+- Diagonal reach, with a specified side.
+
+Use relationships between joints, with tolerances, rather than exact silhouette matching.
+
+Show the required pose early. Require brief confirmation around the event time to reject accidental matches. Make confirmation duration and timing tolerance configurable and tune them together.
+
+Give completed gates a distinct visual and audio payoff.
+
+C. Leans
+
+The calibrated torso center enters the indicated left/right region at the event time or for the defined event duration.
+
+Use broad, readable openings and comfortable movement ranges. Avoid rapid alternating leans or requirements that conflict with the accompanying arm choreography.
+
+CHOREOGRAPHY
+
+Sweeps carry most of the rhythm. Pose gates punctuate phrase endings and drops. Leans add occasional variation.
+
+Author repeating phrases with natural follow-through and recovery, for example:
+left sweep → right sweep → arms open → recovery.
+
+Repeat familiar patterns when musical motifs return, then introduce small variations.
+
+Easy:
+- Mostly alternating single-arm sweeps.
+- Longer preparation and recovery.
+- Sparse poses and leans.
+- Generous timing.
+
+Normal:
+- More directional variation.
+- Occasional simultaneous arm actions.
+- More combinations of familiar movements.
+- Moderately tighter timing.
+
+Difficulty must respect calibrated reach. Do not reward excessive force or movement speed.
+
+SCORING AND FAIRNESS
+
+Successful judgments:
+- Perfect.
+- Good.
+- Hit.
+
+Unsuccessful judgment:
+- Miss.
+
+Implement configurable timing windows and mechanic-specific completion rules. Explain the initial choices and treat them as tuning defaults rather than scientifically established values.
+
+Use judgment-based points and a capped combo multiplier. Do not award raw speed bonuses.
+
+Let players finish the song despite misses.
+
+Tracking confidence must be part of recognition:
+- Low-confidence landmarks cannot generate successful actions.
+- Brief uncertainty should not create a burst of misses.
+- Persistent loss of required tracking pauses the session without draining combo.
+- Reacquisition requires stable tracking and a short count-in.
+- Normal gameplay misses must remain distinguishable from tracking interruptions.
+
+VISUAL DESIGN
+
+Create an original, coherent neon concert stage.
+
+Use:
+- Dark indigo surroundings.
+- A short illuminated runway.
+- A clearly marked hit plane.
+- Two contrasting arm colors, reinforced with symbols.
+- Bold arrows and large targets.
+- A faint mirrored player outline at the hit plane.
+- Bright wrist markers and short movement trails.
+- Stable camera framing.
+- Minimal HUD: combo, song progress, and brief judgments.
+
+Targets approach in 3D, but contact is judged on a calibrated two-dimensional interaction plane. Do not rely on accurate monocular depth estimation.
+
+Use the live camera preview during setup and make it optional during gameplay.
+
+Lighting follows the musical arrangement: restrained introduction, buildup, drop, and phrase-completion celebrations.
+
+Keep effects behind or away from upcoming cues. Provide reduced motion and reduced effects. Avoid unnecessary camera movement and flashing.
+
+HIT FEEDBACK
+
+Sweeps:
+- Immediate flash.
+- Target split aligned with the movement.
+- Short impact sound.
+- Fading arm trail.
+
+Pose gates:
+- Clear completion outline.
+- Larger energy wave.
+- Distinct musical confirmation.
+
+Leans:
+- Readable obstacle passage.
+- Short spatial whoosh.
+
+Successful phrases receive a larger stage-lighting response.
+
+Keep feedback brief, immediate, and subordinate to cue readability. Sound effects should complement the track rather than mask it.
+
+SINGLE-PAGE FLOW
+
+Implement:
+Welcome → capability check → camera permission → model warmup → calibration → song selection → loading/countdown → gameplay → results.
+
+Pause, tracking recovery, settings, and errors use overlays.
+
+Menus use normal mouse and keyboard controls.
+
+Handle:
+- Denied camera permission.
+- Missing or disconnected camera.
+- Unsupported or failed WebGPU.
+- Model or audio loading errors.
+- Tracking loss.
+- Browser tab hiding.
+- Retry and repeated sessions.
+
+Pause audio and judgment together. Resume from a defined, coherent point with preparation time, preserving event and score consistency.
+
+Results show:
+- Completion.
+- Accuracy.
+- Judgment breakdown.
+- Maximum combo.
+- Personal best.
+- Prominent retry action.
+
+Release camera, worker, audio, tensor, and graphics resources appropriately. Repeated retries must not accumulate listeners or GPU memory.
+
+SUNO TRACK WORKFLOW
+
+Suno is a content-production tool, not a live runtime dependency.
+
+The workflow is:
+1. Write a brief for clear percussion, repeated phrases, a short introduction, buildup, drop, and clean ending.
+2. Generate and select a candidate.
+3. Finalize trimming, fades, and audio levels.
+4. Export a master, preferably WAV when available.
+5. Prepare and validate the browser delivery audio.
+6. Mark beats and phrases in the actual final recording.
+7. Hand-author Easy and Normal choreography.
+8. Review movement comfort and timing.
+9. Publish audio and maps as a versioned package.
+
+Do not assume the generated recording exactly follows the requested BPM. Use exact timestamps in the final delivery audio.
+
+Bind each beatmap to the audio version with a fingerprint. An audio replacement must invalidate incompatible maps.
+
+A song package contains:
+- Track ID, title, duration, and version.
+- Delivery audio and fingerprint.
+- Artwork.
+- Easy and Normal maps.
+- Optional musical section markers.
+
+Events contain:
+- Unique ID.
+- Scheduled time.
+- Mechanic.
+- Required arm or pose.
+- Target region.
+- Direction where applicable.
+- Duration where applicable.
+
+Validate schemas and reject malformed or mismatched content clearly.
+
+If no Suno audio is supplied, continue building with a clearly labeled, deterministic instrumental demo track generated locally for development. Provide matching maps and document how to replace the demo with a finalized Suno package. Do not represent placeholder music as Suno-generated or claim the final soundtrack is integrated.
+
+PERSISTENCE AND PRIVACY
+
+Process webcam footage locally. Do not upload or persist camera frames.
+
+Store only settings, calibration, and results locally. Keep personal bests separate by track version and difficulty.
+
+Avoid requiring accounts or analytics.
+
+VERIFICATION
+
+Verify the complete flow with music playback, rendering, and real pose inference running simultaneously.
+
+Aim initially for:
+- Smooth 60 FPS rendering.
+- Approximately 30 pose updates per second on representative target hardware.
+- No accumulating input backlog.
+- Stable audio/target synchronization.
+- Comfortable completion of both maps.
+
+These are targets to measure, not guarantees to claim without evidence.
+
+Provide a developer diagnostics view showing:
+- Active inference backend.
+- Inference latency distribution.
+- Pose update rate.
+- Render frame timing.
+- Tracking confidence.
+- Input sample age.
+- Relevant timing offsets.
+
+Distinguish inference latency from total camera-to-visible-response latency.
+
+Add meaningful tests for:
+- Sweep crossing and duplicate-hit prevention.
+- Pose and lean recognition.
+- Timing boundaries and asynchronous judgment finalization.
+- Score and combo rules.
+- Pause/resume and tracking recovery.
+- Beatmap validation and audio-version mismatch.
+
+Use recorded or synthetic landmark sequences to test recognition deterministically. Such tests do not replace real webcam validation.
+
+Exercise actual browser gameplay where available. Clearly report any real-camera, device, or browser checks you could not perform.
+
+DELIVERABLES
+
+Provide:
+- A working, coherent MVP.
+- Source and locked dependencies.
+- Track/model preparation instructions.
+- README with setup, controls, architecture, calibration, content format, and deployment.
+- A concise verification report with measured results and unresolved limitations.
+- Clear identification of any placeholder content.
+
+Do not stop at a decorative mockup or disconnected feature demonstrations. The first playable chorus should already feel responsive, readable, fair, and enjoyable to repeat.
+```

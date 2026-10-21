@@ -1,0 +1,7 @@
+node_modules/
+dist/
+work/
+*.local
+.access.local.toml
+.DS_Store
+*.tsbuildinfo
