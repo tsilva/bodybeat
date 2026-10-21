@@ -145,7 +145,8 @@ export function App({
     [view, setView] = useState<View | null>(null),
     [settingsOpen, setSettingsOpen] = useState(false),
     [helpOpen, setHelpOpen] = useState(false),
-    [graphicsError, setGraphicsError] = useState("");
+    [graphicsError, setGraphicsError] = useState(""),
+    [videoAspect, setVideoAspect] = useState(4 / 3);
   useEffect(() => {
     let c: SessionController;
     try {
@@ -255,42 +256,97 @@ export function App({
           ref={stageRef}
           aria-label="Three-dimensional neon concert stage"
         />
-        <div className={`camera-preview ${previewVisible ? "shown" : ""}`}>
-          <video
-            ref={videoRef}
-            muted
-            playsInline
-            aria-label="Mirrored camera preview"
-          />
-          {previewVisible && (
-            <>
-              <svg
-                viewBox="0 0 1 1"
-                preserveAspectRatio="none"
-                className="camera-landmarks"
-                aria-hidden="true"
-              >
-                {c?.frames
-                  .at(-1)
-                  ?.filter((p) => p.score > 0.35)
-                  .map((p) => (
-                    <circle
-                      key={p.name}
-                      cx={1 - p.x}
-                      cy={p.y}
-                      r=".009"
-                      fill={p.name.startsWith("left") ? "#c8ff7a" : "#dfa3ff"}
+        <div
+          className={`camera-preview ${previewVisible ? "shown" : ""} ${setup && v?.framing.ready ? "framing-ready" : ""}`}
+          style={{ "--camera-aspect": videoAspect } as React.CSSProperties}
+        >
+          <div className="camera-feed" style={{ aspectRatio: videoAspect }}>
+            <video
+              ref={videoRef}
+              muted
+              playsInline
+              aria-label="Mirrored camera preview"
+              onLoadedMetadata={(e) =>
+                setVideoAspect(
+                  e.currentTarget.videoWidth / e.currentTarget.videoHeight ||
+                    4 / 3,
+                )
+              }
+            />
+            {previewVisible && (
+              <>
+                {setup && (
+                  <svg
+                    className="framing-guide"
+                    viewBox="0 0 1 1"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <rect x=".04" y=".04" width=".92" height=".88" rx=".025" />
+                    <path
+                      className="framing-silhouette"
+                      d="M.43 .24a.07 .08 0 1 0 .14 0a.07 .08 0 1 0 -.14 0M.38 .4Q.5 .34 .62 .4L.58 .73H.42ZM.38 .4L.29 .55L.29 .75M.62 .4L.71 .55L.71 .75M.42 .73H.58"
                     />
-                  ))}
-              </svg>
-              <div className="camera-caption">
-                <span className={`status-dot ${v?.visible ? "" : "muted"}`} />
-                {v?.visible ? "Body in view" : "Step into frame"}
-                <span>{Math.round((v?.confidence ?? 0) * 100)}%</span>
+                  </svg>
+                )}
+                <svg
+                  viewBox="0 0 1 1"
+                  preserveAspectRatio="none"
+                  className="camera-landmarks"
+                  aria-hidden="true"
+                >
+                  {c?.frames
+                    .at(-1)
+                    ?.filter((p) => p.score > 0.35)
+                    .map((p) => (
+                      <circle
+                        key={p.name}
+                        cx={1 - p.x}
+                        cy={p.y}
+                        r=".009"
+                        fill={p.name.startsWith("left") ? "#c8ff7a" : "#dfa3ff"}
+                      />
+                    ))}
+                </svg>
+                {!setup && (
+                  <div className="camera-caption">
+                    <span
+                      className={`status-dot ${v?.visible ? "" : "muted"}`}
+                    />
+                    {v?.visible ? "Body in view" : "Step into frame"}
+                    <span>{Math.round((v?.confidence ?? 0) * 100)}%</span>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+          {setup && v && (
+            <div className="framing-panel">
+              <strong>HEAD TO HIPS + BOTH HANDS</strong>
+              <p>Your knees and feet can stay outside the picture.</p>
+              <div
+                className="framing-checks"
+                aria-label="Camera framing checks"
+              >
+                {(
+                  [
+                    ["Whole head", v.framing.head],
+                    ["Hips", v.framing.hips],
+                    ["Both hands", v.framing.hands],
+                  ] as const
+                ).map(([label, ok]) => (
+                  <span key={label} className={ok ? "ok" : ""}>
+                    {ok ? "✓" : "○"} {label}
+                  </span>
+                ))}
               </div>
-            </>
+              <p className="framing-message" role="status">
+                {v.framing.ready ? "✓ Good framing" : v.framing.message}
+              </p>
+            </div>
           )}
         </div>
+
         {!active && state === "welcome" && (
           <>
             <section className="hero">
@@ -438,23 +494,27 @@ export function App({
                 <strong>
                   {v.calibrationCaptured
                     ? "✓"
-                    : v.calibrationPaused
-                      ? "Ⅱ"
-                      : v.calibrationProgress > 0
-                        ? Math.max(
-                            1,
-                            Math.ceil(2 * (1 - v.calibrationProgress)),
-                          )
-                        : "2"}
+                    : !v.framing.ready
+                      ? "↔"
+                      : v.calibrationPaused
+                        ? "Ⅱ"
+                        : v.calibrationProgress > 0
+                          ? Math.max(
+                              1,
+                              Math.ceil(2 * (1 - v.calibrationProgress)),
+                            )
+                          : "2"}
                 </strong>
                 <span>
                   {v.calibrationCaptured
                     ? "Saved"
-                    : v.calibrationPaused
-                      ? "Setup paused"
-                      : v.calibrationProgress > 0
-                        ? "Hold it…"
-                        : "Hold for 2 seconds"}
+                    : !v.framing.ready
+                      ? "Adjust your position"
+                      : v.calibrationPaused
+                        ? "Setup paused"
+                        : v.calibrationProgress > 0
+                          ? "Hold it…"
+                          : "Hold for 2 seconds"}
                 </span>
               </div>
             </div>
@@ -471,8 +531,8 @@ export function App({
             <p className="calibration-feedback" role="status">
               {v.calibrationPaused
                 ? "Close the menu to continue."
-                : !v.visible
-                  ? "Step into view. Make sure your hands and hips are visible."
+                : !v.framing.ready
+                  ? v.framing.message
                   : v.calibrationCaptured
                     ? "Stay back — no button to press."
                     : v.calibrationProgress > 0

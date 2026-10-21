@@ -1,12 +1,13 @@
 import type { Calibration, InputSample, Landmark } from "./types.ts";
+import { assessFraming } from "./framing.ts";
 import { REQUIRED } from "./input.ts";
 
 export const CALIBRATION_HOLD_MS = 2000;
 export const CALIBRATION_STEPS = [
   {
-    title: "Stand back. Arms relaxed.",
-    text: "Face the camera. Leave room above your head and at both sides.",
-    cue: "Keep your shoulders, hands and hips in view.",
+    title: "Show your upper body.",
+    text: "Whole head, hips and both hands in the picture. Your legs and feet can stay out.",
+    cue: "Face the camera with your arms relaxed. Follow the framing guide.",
     pose: "neutral",
   },
   {
@@ -65,7 +66,8 @@ export class CalibrationGuide {
     this.anchor = null;
     this.lastAt = null;
   }
-  matches(s: InputSample, raw: Landmark[], c: Calibration) {
+  matches(s: InputSample, raw: Landmark[], c: Calibration, aspect = 4 / 3) {
+    if (!assessFraming(raw, this.step, aspect).ready) return false;
     if (
       !s.valid ||
       !REQUIRED.every((n) => {
@@ -120,13 +122,14 @@ export class CalibrationGuide {
     c: Calibration,
     now: number,
     suspended = false,
+    aspect = 4 / 3,
   ): { step: number; frames: Landmark[][] } | null {
     if (this.complete) return null;
     if (suspended) {
       this.resetHold();
       return null;
     }
-    if (!s.valid) {
+    if (!s.valid || !assessFraming(raw, this.step, aspect).ready) {
       this.captured = false;
       this.resetHold();
       return null;
@@ -142,7 +145,7 @@ export class CalibrationGuide {
       return null;
     }
     const gap = this.lastAt === null ? 0 : now - this.lastAt;
-    if (!this.matches(s, raw, c) || gap < 0 || gap > 250) {
+    if (!this.matches(s, raw, c, aspect) || gap < 0 || gap > 250) {
       this.resetHold();
       return null;
     }

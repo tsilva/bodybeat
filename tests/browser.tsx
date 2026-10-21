@@ -35,6 +35,7 @@ class SyntheticCamera implements CameraPort {
     if (!this.active || this.mode === "stall") return;
     const c = controller;
     const raw: Record<string, { x: number; y: number }> = {
+      nose: { x: 0.5, y: 0.18 },
       left_shoulder: { x: 0.6, y: 0.35 },
       right_shoulder: { x: 0.4, y: 0.35 },
       left_elbow: { x: 0.66, y: 0.48 },
@@ -44,6 +45,23 @@ class SyntheticCamera implements CameraPort {
       left_hip: { x: 0.56, y: 0.63 },
       right_hip: { x: 0.44, y: 0.63 },
     };
+    if (this.mode === "head-cropped") raw.nose.y = 0.025;
+    if (this.mode === "hips-cropped") {
+      raw.left_hip.y = 0.98;
+      raw.right_hip.y = 0.98;
+    }
+    if (this.mode === "hand-cropped") raw.left_wrist.x = 0.99;
+    if (this.mode === "too-close") {
+      raw.left_shoulder.x = 0.64;
+      raw.right_shoulder.x = 0.36;
+      raw.nose.y = 0.2;
+    }
+    if (this.mode === "too-far") {
+      for (const p of Object.values(raw)) p.x = 0.5 + (p.x - 0.5) * 0.4;
+    }
+    if (this.mode === "off-center") {
+      for (const p of Object.values(raw)) p.x += 0.16;
+    }
     if (this.mode === "reach") {
       raw.left_wrist = { x: 0.87, y: 0.35 };
       raw.right_wrist = { x: 0.13, y: 0.35 };
@@ -126,6 +144,12 @@ const camera = new SyntheticCamera();
 const actions = document.getElementById("fixture-actions")!;
 for (const [label, mode] of [
   ["Neutral", "neutral"],
+  ["Head cropped", "head-cropped"],
+  ["Hips cropped", "hips-cropped"],
+  ["Hand cropped", "hand-cropped"],
+  ["Too close", "too-close"],
+  ["Too far", "too-far"],
+  ["Off center", "off-center"],
   ["T pose", "reach"],
   ["Lean left", "lean-left"],
   ["Lean right", "lean-right"],

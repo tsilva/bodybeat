@@ -5,6 +5,7 @@ import { normalize } from "./input.ts";
 import { DEFAULT_CALIBRATION, type Landmark } from "./types.ts";
 function body(step = 0): Landmark[] {
   const p: Record<string, [number, number]> = {
+    nose: [0.5, 0.18],
     left_shoulder: [0.6, 0.35],
     right_shoulder: [0.4, 0.35],
     left_elbow: [0.66, 0.48],

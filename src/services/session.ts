@@ -7,6 +7,7 @@ import type {
   Track,
 } from "../core/types.ts";
 import { DEFAULT_CALIBRATION, DEFAULT_SETTINGS } from "../core/types.ts";
+import { assessFraming, EMPTY_FRAMING, type Framing } from "../core/framing.ts";
 import { CalibrationGuide } from "../core/calibration.ts";
 import { estimateGeometry, normalize } from "../core/input.ts";
 import { GameEngine, MAX_SAMPLE_AGE } from "../core/engine.ts";
@@ -74,6 +75,7 @@ export type View = {
   calibrationProgress: number;
   calibrationCaptured: boolean;
   calibrationPaused: boolean;
+  framing: Framing;
   notice: string;
   benchmark: string;
   metrics: {
@@ -123,6 +125,7 @@ export class SessionController {
     calibrationProgress: 0,
     calibrationCaptured: false,
     calibrationPaused: false,
+    framing: { ...EMPTY_FRAMING },
     notice: "",
     benchmark: "",
     metrics: {
@@ -188,12 +191,14 @@ export class SessionController {
     }
   };
   dependencies: SessionDependencies;
+  video: HTMLVideoElement;
   constructor(
     root: HTMLElement,
     video: HTMLVideoElement,
     dependencies: SessionDependencies = {},
   ) {
     this.dependencies = dependencies;
+    this.video = video;
     this.settings.reducedMotion = matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -310,6 +315,7 @@ export class SessionController {
         calibrationProgress: 0,
         calibrationCaptured: false,
         calibrationPaused: false,
+        framing: { ...EMPTY_FRAMING },
         leftVerified: false,
         rightVerified: false,
         leanLeft: 0,
@@ -379,15 +385,22 @@ export class SessionController {
   calibrate(packet: PosePacket, now: number) {
     if (this.calibrationSaving || !this.sample) return;
     const guide = this.calibrationGuide;
+    const aspect = this.video.videoWidth / this.video.videoHeight || 4 / 3;
     const capture = guide.update(
       this.sample,
       packet.landmarks,
       this.calibration,
       now,
       this.view.calibrationPaused || document.hidden,
+      aspect,
     );
     // Keep the mirrored preview live, even when tracking is too weak to capture.
     this.frames = [packet.landmarks];
+    const framing = assessFraming(packet.landmarks, guide.step, aspect);
+    this.view.framing =
+      framing.ready && !this.sample.valid
+        ? { ...EMPTY_FRAMING, message: "Waiting for a fresh camera picture…" }
+        : framing;
     if (capture) {
       if (capture.step === 0)
         this.calibration = estimateGeometry(capture.frames, this.calibration);
@@ -674,6 +687,11 @@ export class SessionController {
       this.calibrationGuide.resetHold();
       this.view.calibrationProgress = 0;
       this.view.visible = false;
+      this.view.confidence = 0;
+      this.view.framing = {
+        ...EMPTY_FRAMING,
+        message: "Waiting for a fresh camera picture…",
+      };
     }
     if (state === "countdown") {
       const remaining = 3 - (perf - this.countStart) / 1000;

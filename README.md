@@ -30,9 +30,9 @@ Desktop/laptop requirements: a functioning WebGPU adapter **including inside mod
 ## Play and calibrate
 
 1. Choose **Start moving** and allow the camera while you are still at the computer. The audio and local model initialize here.
-2. Step back with shoulders, elbows, wrists and hips visible. **You do not need to touch the computer again during setup.** Follow the large mirrored pose picture.
+2. Fit your **whole head, hips and both hands** inside the camera guide. Your knees and feet can stay outside the picture. Keep shoulders and elbows visible too. The camera card checks head/hips/hands and tells you when to step closer, step back, move to the middle, or bring a missing body region into view. Wait for the green **Good framing** message. **You do not need to touch the computer again during setup.** Follow the large mirrored pose picture.
 3. Hold each movement steadily for two seconds: relaxed arms → comfortable T → lean left → lean right → left hand up → right hand up → relaxed arms in the middle. Each hold fills a visible bar, saves automatically, and plays a short confirmation sound. Lime L is your left; lilac R is your right.
-4. Wrong poses, clipped joints, weak tracking, packet gaps or drifting reset the current hold. Completed steps remain complete. Opening a menu or hiding the tab pauses capture. Move gently; there is no time limit to find a pose.
+4. The hold timer waits for good framing, including visible headroom, and the requested pose. Wrong poses, clipped joints, weak tracking, packet gaps or drifting reset the current hold. Completed steps remain complete. Opening a menu or hiding the tab pauses capture. Move gently; there is no time limit to find a pose.
 5. After the final ready hold, calibration saves and the selected song/difficulty starts automatically with a three-second count-in. First play defaults to Easy. Stay in your space.
 6. Timing taps are optional under Settings → **Optional keyboard timing check**. They estimate audio/keyboard timing, not camera latency. The current movement offset is preserved during body setup (0 ms on first use); tune it after playing if needed. Choose Normal from song selection after a run, or redo body setup from Settings.
 
