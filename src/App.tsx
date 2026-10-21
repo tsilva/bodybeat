@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { SessionController } from "./services/session.ts";
+import { CALIBRATION_STEPS as steps } from "./core/calibration.ts";
 import type { View } from "./services/session.ts";
 import "./style.css";
 const Wave = () => (
@@ -81,33 +82,58 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
     </svg>
   );
 }
-const steps = [
-  {
-    title: "Find your space.",
-    text: "Stand where your shoulders, elbows, wrists and hips fit in the camera. Relax your arms and hold still for two seconds.",
-    label: "Set my center",
-  },
-  {
-    title: "Make room to move.",
-    text: "Open both arms into a comfortable T. Hold for two seconds. This sets your personal reach — no stretching needed.",
-    label: "Set my reach",
-  },
-  {
-    title: "A little to each side.",
-    text: "Keep your feet planted. Gently lean left, return to center, then lean right. Small movements are enough.",
-    label: "Set my lean",
-  },
-  {
-    title: "Meet your colors.",
-    text: "Raise your left arm, then your right. The preview is mirrored: lime L is your left, lilac R is your right.",
-    label: "Controls feel right",
-  },
-  {
-    title: "Find the pocket.",
-    text: "Play the clicks, then tap Space or the tap button on at least eight beats. This estimates audio timing; fine-tune movement offset in Settings.",
-    label: "Save calibration",
-  },
-];
+function CalibrationPose({ step }: { step: number }) {
+  const lean = step === 2 ? -16 : step === 3 ? 16 : 0;
+  const left =
+    step === 1 ? "35,58 12,58" : step === 4 ? "35,38 28,14" : "40,81 36,103";
+  const right =
+    step === 1
+      ? "125,58 148,58"
+      : step === 5
+        ? "125,38 132,14"
+        : "120,81 124,103";
+  return (
+    <svg
+      className="calibration-pose"
+      viewBox="0 0 160 150"
+      role="img"
+      aria-label={`${steps[step].title} Pose example, shown as a mirror.`}
+    >
+      <path d="M48 140h64" stroke="#ffffff25" strokeWidth="2" />
+      <g
+        transform={`translate(${lean} 0)`}
+        fill="none"
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="80" cy="25" r="12" stroke="#e7deef" />
+        <path d="M80 40v54M56 58h48" stroke="#e7deef" />
+        <polyline points={`56,58 ${left}`} stroke="#c8ff7a" />
+        <polyline points={`104,58 ${right}`} stroke="#dfa3ff" />
+      </g>
+      <path
+        d={`M${80 + lean} 94L59 132M${80 + lean} 94L101 132`}
+        fill="none"
+        stroke="#e7deef"
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
+      <text x="12" y="134" fill="#c8ff7a" fontSize="12" fontFamily="sans-serif">
+        L
+      </text>
+      <text
+        x="140"
+        y="134"
+        fill="#dfa3ff"
+        fontSize="12"
+        fontFamily="sans-serif"
+      >
+        R
+      </text>
+    </svg>
+  );
+}
 const defaultController = (root: HTMLElement, video: HTMLVideoElement) =>
   new SessionController(root, video);
 export function App({
@@ -183,18 +209,12 @@ export function App({
     remaining = (c?.track?.duration ?? 72) - elapsed;
   const format = (s: number) =>
     `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-  const readyStep =
-    !!v &&
-    (v.step < 2
-      ? v.frames >= 30 && v.visible
-      : v.step === 2
-        ? v.leanLeft >= 0.08 && v.leanRight >= 0.08
-        : v.step === 3
-          ? v.leftVerified && v.rightVerified
-          : v.taps >= 8);
+  useEffect(() => {
+    c?.setCalibrationPaused(settingsOpen || helpOpen);
+  }, [c, settingsOpen, helpOpen]);
   return (
     <div
-      className={`app ${active ? "in-game" : ""} ${state === "welcome" ? "welcome" : ""}`}
+      className={`app ${setup ? "calibrating" : ""} ${active ? "in-game" : ""} ${state === "welcome" ? "welcome" : ""}`}
     >
       <div className="noise" aria-hidden="true" />
       <header className="header">
@@ -310,7 +330,9 @@ export function App({
               </button>
               <div className="requirements">
                 <Icon name="headphones" size={15} />
-                <span>Headphones on. A little room. You’re ready.</span>
+                <span>
+                  Allow the camera, then step back. Setup is hands-free.
+                </span>
               </div>
             </section>
             <div className="stage-label">
@@ -385,84 +407,89 @@ export function App({
         {setup && v && (
           <section className="flow-panel calibration">
             <span className="eyebrow">
-              MAKE IT YOURS{" "}
-              <span>{String(v.step + 1).padStart(2, "0")} / 05</span>
+              HANDS-FREE SETUP{" "}
+              <span>
+                {v.step + 1} / {steps.length}
+              </span>
             </span>
-            <div className="step-progress">
+            <div
+              className="step-progress"
+              aria-label={`Setup step ${v.step + 1} of ${steps.length}`}
+            >
               {steps.map((_, i) => (
                 <span key={i} className={i <= v.step ? "filled" : ""} />
               ))}
             </div>
-            <h2>{steps[v.step].title}</h2>
-            <p>{steps[v.step].text}</p>
-            <div className="calibration-status">
-              <span className={`status-dot ${v.visible ? "" : "muted"}`} />
-              {v.visible ? "Tracking your movement" : "Looking for your body"}
-              <span>{Math.round(v.confidence * 100)}% confidence</span>
-            </div>
-            {v.step === 2 && (
-              <div className="verification-pills">
-                <span className={v.leanLeft >= 0.08 ? "verified" : ""}>
-                  ← Left {v.leanLeft >= 0.08 ? "✓" : ""}
-                </span>
-                <span className={v.leanRight >= 0.08 ? "verified" : ""}>
-                  Right → {v.leanRight >= 0.08 ? "✓" : ""}
-                </span>
-              </div>
-            )}
-            {v.step === 3 && (
-              <div className="verification-pills">
-                <span className={v.leftVerified ? "verified" : ""}>
-                  L · Lime {v.leftVerified ? "✓" : ""}
-                </span>
-                <span className={v.rightVerified ? "verified" : ""}>
-                  R · Lilac {v.rightVerified ? "✓" : ""}
-                </span>
-              </div>
-            )}
-            {v.step === 4 && (
-              <div className="timing-controls">
-                <button className="secondary" onClick={() => c?.timing()}>
-                  Play 12 clicks
-                </button>
-                <button className="secondary" onClick={() => c?.tap()}>
-                  Tap the beat · {v.taps}/8
-                </button>
-                <p>
-                  Offset {c?.calibration.timingMs} ms · tap spread{" "}
-                  {v.timingSpread} ms
-                </p>
-              </div>
-            )}
-            {v.error && (
-              <p className="inline-error" role="alert">
-                {v.error}
-              </p>
-            )}
-            <button
-              className="primary"
-              disabled={!readyStep}
-              onClick={() => void c?.nextCalibration()}
-            >
-              {steps[v.step].label}
-              <Icon name="arrow" />
-            </button>
-            {v.step === 4 && (
-              <button
-                className="text-button"
-                onClick={() => {
-                  if (c) {
-                    c.calibration.timingMs = 0;
-                    void c.nextCalibration();
-                  }
-                }}
-              >
-                Use 0 ms for now
-              </button>
-            )}
-            <p className="subtle">
-              Comfort comes first. Keep movements relaxed.
+            <h2 aria-live="polite">
+              {v.calibrationCaptured ? "Got it. Nice." : steps[v.step].title}
+            </h2>
+            <p className="calibration-instruction">
+              {v.calibrationCaptured
+                ? v.step === 6
+                  ? "You’re ready. Stay right there."
+                  : `Next: ${steps[v.step + 1].title}`
+                : steps[v.step].text}
             </p>
+            <div className="calibration-demonstration">
+              <CalibrationPose step={v.step} />
+              <div
+                className={`hold-counter ${v.calibrationCaptured ? "captured" : ""}`}
+              >
+                <strong>
+                  {v.calibrationCaptured
+                    ? "✓"
+                    : v.calibrationPaused
+                      ? "Ⅱ"
+                      : v.calibrationProgress > 0
+                        ? Math.max(
+                            1,
+                            Math.ceil(2 * (1 - v.calibrationProgress)),
+                          )
+                        : "2"}
+                </strong>
+                <span>
+                  {v.calibrationCaptured
+                    ? "Saved"
+                    : v.calibrationPaused
+                      ? "Setup paused"
+                      : v.calibrationProgress > 0
+                        ? "Hold it…"
+                        : "Hold for 2 seconds"}
+                </span>
+              </div>
+            </div>
+            <div
+              className="hold-progress"
+              role="progressbar"
+              aria-label="Pose hold"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(v.calibrationProgress * 100)}
+            >
+              <span style={{ width: `${v.calibrationProgress * 100}%` }} />
+            </div>
+            <p className="calibration-feedback" role="status">
+              {v.calibrationPaused
+                ? "Close the menu to continue."
+                : !v.visible
+                  ? "Step into view. Make sure your hands and hips are visible."
+                  : v.calibrationCaptured
+                    ? "Stay back — no button to press."
+                    : v.calibrationProgress > 0
+                      ? "That’s it. Stay steady. We’ll capture it for you."
+                      : steps[v.step].cue}
+            </p>
+            <p className="hands-free-note">
+              <Icon name="check" /> No clicking. Follow the picture. Each step
+              saves itself.
+            </p>
+            <p className="subtle">
+              {v.difficulty === "easy" ? "Easy" : "Normal"} · Neon Pulse ·
+              starts after setup
+            </p>
+            <button className="text-button" onClick={() => c?.home()}>
+              Cancel setup
+            </button>
           </section>
         )}
         {state === "select" && (
@@ -875,6 +902,27 @@ export function App({
                   Positive offset shifts movement samples earlier. Tune in 5 ms
                   steps after trying a track.
                 </p>
+                <details className="optional-timing">
+                  <summary>Optional keyboard timing check</summary>
+                  <p>
+                    This can be done at your keyboard. It estimates audio
+                    timing, not camera latency. Body setup does not require it.
+                  </p>
+                  <div className="timing-controls">
+                    <button className="secondary" onClick={() => c.timing()}>
+                      Play 12 clicks
+                    </button>
+                    <button className="secondary" onClick={() => c.tap()}>
+                      Tap the beat · {v?.taps ?? 0}/8
+                    </button>
+                    <button
+                      className="secondary"
+                      onClick={() => void c.saveCalibration()}
+                    >
+                      Save timing offset
+                    </button>
+                  </div>
+                </details>
                 <button
                   className="secondary"
                   onClick={() => {
@@ -882,7 +930,7 @@ export function App({
                     void c.setup();
                   }}
                 >
-                  Recalibrate body & timing
+                  Redo hands-free body setup
                 </button>
                 <button
                   className="text-button"

@@ -1400,3 +1400,116 @@ progress::-webkit-progress-value {
     transition: none !important;
   }
 }
+
+/* Calibration is read from across the room: one movement, one automatic hold. */
+.calibrating .calibration {
+  max-width: 47%;
+  padding: 35px 0 20px;
+}
+.calibrating .step-progress {
+  margin: 18px 0 24px;
+}
+.calibrating .calibration h2 {
+  font-size: clamp(32px, 3.7vw, 54px);
+  margin: 18px 0;
+}
+.calibrating .calibration-instruction {
+  font-size: 19px;
+  line-height: 1.5;
+  min-height: 58px;
+  color: #e6dfef;
+}
+.calibration-demonstration {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  margin: 14px 0;
+}
+.calibration-pose {
+  height: 150px;
+  width: 160px;
+  flex-shrink: 0;
+}
+.hold-counter {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  gap: 6px;
+  color: var(--lime);
+}
+.hold-counter strong {
+  font-size: 72px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.hold-counter span {
+  font-size: 16px;
+}
+.hold-progress {
+  height: 8px;
+  background: #ffffff18;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.hold-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--lime);
+}
+.calibrating .calibration-feedback {
+  font-size: 17px;
+  line-height: 1.5;
+  min-height: 52px;
+  margin-top: 17px;
+  color: #d9f5bd;
+}
+.calibrating .hands-free-note {
+  font-size: 13px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.calibrating .camera-preview {
+  width: 43%;
+  height: 340px;
+  top: 160px;
+  right: 5%;
+}
+.calibrating .camera-caption {
+  font-size: 15px;
+}
+.optional-timing {
+  margin: 18px 0;
+  font-size: 13px;
+  color: #b5abc2;
+}
+.optional-timing summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.optional-timing p {
+  line-height: 1.6;
+}
+@media (max-width: 760px) {
+  .calibrating .calibration {
+    max-width: 100%;
+    padding: 25px 0 285px;
+  }
+  .calibrating .calibration h2 {
+    font-size: 36px;
+  }
+  .calibrating .calibration-instruction {
+    font-size: 18px;
+    min-height: 0;
+  }
+  .calibrating .camera-preview {
+    width: 90%;
+    height: 240px;
+    top: auto;
+    bottom: 25px;
+  }
+  .calibration-demonstration {
+    justify-content: center;
+  }
+}

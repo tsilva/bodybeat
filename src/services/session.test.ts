@@ -258,15 +258,15 @@ test("cancelling setup while audio unlock is pending never opens the camera late
     await f.cleanup();
   }
 });
-test("cancelling calibration save cannot reopen song selection after Home", async () => {
+test("cancelling automatic calibration save cannot start a song after Home", async () => {
   const f = fixture();
   try {
     await f.c.restore();
     f.c.view.state = "calibration";
-    f.c.view.step = 4;
+    f.c.calibrationGuide.complete = true;
     const write = deferred<void>();
     f.c.dependencies.write = () => write.promise;
-    const saving = f.c.nextCalibration();
+    const saving = f.c.completeCalibration();
     f.c.home();
     write.resolve();
     await saving;
@@ -310,14 +310,15 @@ test("old inference packets cannot keep tracking alive while scoring rejects the
   }
 });
 
-test("completing setup restores the selected map personal best without reselecting it", async () => {
+test("completing hands-free setup automatically starts count-in with the selected personal best", async () => {
   const f = fixture();
   try {
     await f.c.restore();
     f.saved.set(`best:${f.track.id}:${f.track.version}:easy`, 12000);
-    f.c.view.step = 4;
-    await f.c.nextCalibration();
-    assert.equal(f.c.view.state, "select");
+    f.c.view.state = "calibration";
+    f.c.calibrationGuide.complete = true;
+    await f.c.completeCalibration();
+    assert.equal(f.c.view.state, "countdown");
     assert.equal(f.c.view.best, 12000);
     assert.ok(f.c.calibration.calibratedAt);
   } finally {
@@ -344,6 +345,39 @@ test("a slow previous difficulty read cannot overwrite the current personal best
     await first;
     assert.equal(f.c.view.difficulty, "normal");
     assert.equal(f.c.view.best, 20000);
+  } finally {
+    await f.cleanup();
+  }
+});
+
+test("a stalled calibration feed clears hold progress without advancing setup", async () => {
+  const f = fixture();
+  try {
+    await f.c.restore();
+    f.c.view.state = "calibration";
+    f.c.view.calibrationProgress = 0.75;
+    f.c.view.visible = true;
+    f.c.lastPacket = performance.now() - 500;
+    f.c.frame(performance.now());
+    assert.equal(f.c.view.calibrationProgress, 0);
+    assert.equal(f.c.view.visible, false);
+    assert.equal(f.c.view.step, 0);
+    assert.equal(f.c.calibrationGuide.complete, false);
+  } finally {
+    await f.cleanup();
+  }
+});
+test("opening menus stops the active hold and closing them cancels optional timing", async () => {
+  const f = fixture();
+  try {
+    await f.c.restore();
+    f.c.calibrationGuide.heldMs = 1200;
+    f.c.setCalibrationPaused(true);
+    assert.equal(f.c.calibrationGuide.heldMs, 0);
+    assert.equal(f.c.view.calibrationPaused, true);
+    f.c.timingBeats = [1, 2];
+    f.c.setCalibrationPaused(false);
+    assert.deepEqual(f.c.timingBeats, []);
   } finally {
     await f.cleanup();
   }

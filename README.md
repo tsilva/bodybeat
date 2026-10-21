@@ -29,12 +29,12 @@ Desktop/laptop requirements: a functioning WebGPU adapter **including inside mod
 
 ## Play and calibrate
 
-1. Choose **Start moving**, allow the camera, and wait for the local model to warm up.
-2. Keep shoulders, elbows, wrists and hips visible. A mirrored preview shows landmarks and the minimum confidence of the required joints.
-3. Set your relaxed torso center, then open your arms comfortably to set reach. Lean gently both ways to establish your own threshold.
-4. Raise each arm to verify mirrored controls: **lime L = your left**, **lilac R = your right**.
-5. Play the 12 timing clicks and tap Space/the tap button at least eight times; save the median offset, or explicitly use 0 ms. This is an audio/keyboard estimate, **not a measured camera latency correction**. Tune the movement timing offset in Settings after playing.
-6. Select Easy or Normal and start the three-second count-in.
+1. Choose **Start moving** and allow the camera while you are still at the computer. The audio and local model initialize here.
+2. Step back with shoulders, elbows, wrists and hips visible. **You do not need to touch the computer again during setup.** Follow the large mirrored pose picture.
+3. Hold each movement steadily for two seconds: relaxed arms → comfortable T → lean left → lean right → left hand up → right hand up → relaxed arms in the middle. Each hold fills a visible bar, saves automatically, and plays a short confirmation sound. Lime L is your left; lilac R is your right.
+4. Wrong poses, clipped joints, weak tracking, packet gaps or drifting reset the current hold. Completed steps remain complete. Opening a menu or hiding the tab pauses capture. Move gently; there is no time limit to find a pose.
+5. After the final ready hold, calibration saves and the selected song/difficulty starts automatically with a three-second count-in. First play defaults to Easy. Stay in your space.
+6. Timing taps are optional under Settings → **Optional keyboard timing check**. They estimate audio/keyboard timing, not camera latency. The current movement offset is preserved during body setup (0 ms on first use); tune it after playing if needed. Choose Normal from song selection after a run, or redo body setup from Settings.
 
 Sweep the indicated wrist through the broad arrow target in its displayed direction as it reaches the hit line. Open-arm, raised-V and specified diagonal poses need a short continuous hold. Leans use the calibrated torso center, a comfortable threshold and a short hold. Feet stay planted; no jumps or kicks. Targets are judged in a calibrated **2D** interaction plane, even though they approach in 3D.
 

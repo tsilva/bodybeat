@@ -7,6 +7,7 @@ import type {
   Track,
 } from "../core/types.ts";
 import { DEFAULT_CALIBRATION, DEFAULT_SETTINGS } from "../core/types.ts";
+import { CalibrationGuide } from "../core/calibration.ts";
 import { estimateGeometry, normalize } from "../core/input.ts";
 import { GameEngine, MAX_SAMPLE_AGE } from "../core/engine.ts";
 import { TrackingGuard, type SessionState } from "../core/session.ts";
@@ -70,6 +71,9 @@ export type View = {
   section: string;
   taps: number;
   timingSpread: number;
+  calibrationProgress: number;
+  calibrationCaptured: boolean;
+  calibrationPaused: boolean;
   notice: string;
   benchmark: string;
   metrics: {
@@ -116,6 +120,9 @@ export class SessionController {
     section: "Arrival",
     taps: 0,
     timingSpread: 0,
+    calibrationProgress: 0,
+    calibrationCaptured: false,
+    calibrationPaused: false,
     notice: "",
     benchmark: "",
     metrics: {
@@ -140,6 +147,8 @@ export class SessionController {
   track: Track | null = null;
   guard = new TrackingGuard();
   frames: Landmark[][] = [];
+  calibrationGuide = new CalibrationGuide();
+  calibrationSaving = false;
   sample: InputSample | null = null;
   latencies: number[] = [];
   poseTimes: number[] = [];
@@ -171,8 +180,8 @@ export class SessionController {
       !(e.target as HTMLElement)?.closest(
         "input,select,textarea,[contenteditable=true]",
       ) &&
-      this.view.state === "calibration" &&
-      this.view.step === 4
+      !["playing", "countdown"].includes(this.view.state) &&
+      this.timingBeats.length > 0
     ) {
       e.preventDefault();
       this.tap();
@@ -275,9 +284,13 @@ export class SessionController {
     this.engine?.pause();
     this.audio?.pause();
     if (this.timingTimer) clearTimeout(this.timingTimer);
+    this.timingBeats = [];
     this.view.notice = "";
     this.view.preview = false;
     this.frames = [];
+    this.sample = null;
+    this.calibrationGuide = new CalibrationGuide();
+    this.calibrationSaving = false;
     this.set({
       state: "checking",
       status: "Checking WebGPU, camera and local MoveNet model…",
@@ -293,6 +306,10 @@ export class SessionController {
         state: "calibration",
         step: 0,
         frames: 0,
+        visible: false,
+        calibrationProgress: 0,
+        calibrationCaptured: false,
+        calibrationPaused: false,
         leftVerified: false,
         rightVerified: false,
         leanLeft: 0,
@@ -344,81 +361,85 @@ export class SessionController {
     });
     if (valid) {
       this.stage.input(this.sample);
-      if (this.view.state === "calibration") {
-        this.frames.push(packet.landmarks);
-        if (this.frames.length > 120) this.frames.shift();
-        this.view.frames = this.frames.length;
-        const p = this.sample.points;
-        if (this.view.step === 2) {
-          this.view.leanLeft = Math.max(
-            this.view.leanLeft,
-            -this.sample.torsoX,
-          );
-          this.view.leanRight = Math.max(
-            this.view.leanRight,
-            this.sample.torsoX,
-          );
-        }
-        if (this.view.step === 3) {
-          if (p.left_wrist.y > p.left_shoulder.y + 0.2)
-            this.view.leftVerified = true;
-          if (p.right_wrist.y > p.right_shoulder.y + 0.2)
-            this.view.rightVerified = true;
-        }
-      }
     }
+    if (this.view.state === "calibration") this.calibrate(packet, now);
+
     if (this.view.state === "playing" && !this.view.preview)
       this.engine?.input(this.sample, this.audio?.position ?? 0);
   }
-  async nextCalibration() {
-    const op = this.operation;
-    try {
-      if (this.view.step === 0) {
-        this.calibration = estimateGeometry(this.frames, this.calibration);
-        this.frames = [];
-      } else if (this.view.step === 1) {
-        const widths = this.frames.map((f) => {
-          const p = Object.fromEntries(f.map((p) => [p.name, p]));
-          return Math.abs(p.left_wrist.x - p.right_wrist.x) / 2;
-        });
-        const reach = percentile(widths, 0.8);
-        if (reach < this.calibration.shoulderWidth * 0.85)
-          throw new Error(
-            "Open your arms to a comfortable T, then hold briefly.",
-          );
+  setCalibrationPaused(paused: boolean) {
+    this.view.calibrationPaused = paused;
+    if (paused) this.calibrationGuide.resetHold();
+    else {
+      if (this.timingTimer) clearTimeout(this.timingTimer);
+      this.timingBeats = [];
+    }
+    this.emit();
+  }
+  calibrate(packet: PosePacket, now: number) {
+    if (this.calibrationSaving || !this.sample) return;
+    const guide = this.calibrationGuide;
+    const capture = guide.update(
+      this.sample,
+      packet.landmarks,
+      this.calibration,
+      now,
+      this.view.calibrationPaused || document.hidden,
+    );
+    // Keep the mirrored preview live, even when tracking is too weak to capture.
+    this.frames = [packet.landmarks];
+    if (capture) {
+      if (capture.step === 0)
+        this.calibration = estimateGeometry(capture.frames, this.calibration);
+      if (capture.step === 1) {
         this.calibration.reach = Math.max(
           this.calibration.shoulderWidth,
-          reach,
+          percentile(
+            capture.frames.map((f) => {
+              const p = Object.fromEntries(f.map((p) => [p.name, p]));
+              return Math.abs(p.left_wrist.x - p.right_wrist.x) / 2;
+            }),
+            0.5,
+          ),
         );
-        this.frames = [];
-      } else if (this.view.step === 2) {
-        const reach = Math.min(this.view.leanLeft, this.view.leanRight);
-        if (reach < 0.08)
-          throw new Error("Try a small comfortable lean in each direction.");
-        this.calibration.lean = Math.min(0.35, Math.max(0.06, reach * 0.65));
-      } else if (this.view.step === 3) {
-        if (!this.view.leftVerified || !this.view.rightVerified)
-          throw new Error(
-            "Raise each arm once to confirm the mirrored controls.",
-          );
-      } else {
-        this.calibration.calibratedAt = new Date().toISOString();
-        if (this.timingTimer) clearTimeout(this.timingTimer);
-        await this.saveCalibration();
-        if (op !== this.operation || this.disposed) return;
-        await this.selectDifficulty(this.view.difficulty);
-        if (op !== this.operation || this.disposed) return;
-        this.set({ state: "select", error: "" });
-        return;
       }
-      this.set({
-        step: this.view.step + 1,
-        frames: this.frames.length,
-        error: "",
-      });
-    } catch (e) {
-      this.set({ error: e instanceof Error ? e.message : String(e) });
+      if (capture.step === 2) this.view.leanLeft = Math.abs(this.sample.torsoX);
+      if (capture.step === 3) {
+        this.view.leanRight = this.sample.torsoX;
+        this.calibration.lean = Math.min(
+          0.35,
+          Math.max(
+            0.06,
+            Math.min(this.view.leanLeft, this.view.leanRight) * 0.65,
+          ),
+        );
+      }
+      if (capture.step === 4) this.view.leftVerified = true;
+      if (capture.step === 5) this.view.rightVerified = true;
+      this.audio?.effect("tick");
     }
+    Object.assign(this.view, {
+      step: Math.min(6, guide.step),
+      calibrationProgress: guide.progress,
+      calibrationCaptured: guide.captured,
+      frames: guide.frames.length,
+    });
+    if (guide.complete) void this.completeCalibration();
+  }
+  async completeCalibration() {
+    if (
+      this.view.state !== "calibration" ||
+      !this.calibrationGuide.complete ||
+      this.calibrationSaving
+    )
+      return;
+    this.calibrationSaving = true;
+    const op = this.operation;
+    this.calibration.calibratedAt = new Date().toISOString();
+    await this.saveCalibration();
+    if (op !== this.operation || this.disposed) return;
+    // Audio was unlocked by Start moving; no second trip to the keyboard is needed.
+    await this.play();
   }
   async saveCalibration() {
     try {
@@ -514,6 +535,7 @@ export class SessionController {
   async play(preview = false) {
     const op = ++this.operation;
     if (this.timingTimer) clearTimeout(this.timingTimer);
+    this.timingBeats = [];
     this.view.notice = "";
     this.set({
       state: "checking",
@@ -638,12 +660,21 @@ export class SessionController {
     this.engine?.pause();
     this.camera.stop();
     if (this.timingTimer) clearTimeout(this.timingTimer);
+    this.timingBeats = [];
     this.set({ state: "welcome", preview: false, error: "", position: 0 });
   }
   frame(perf: number) {
     if (this.disposed) return;
     const state = this.view.state,
       position = this.audio?.position ?? 0;
+    if (
+      state === "calibration" &&
+      (document.hidden || perf - this.lastPacket > 250)
+    ) {
+      this.calibrationGuide.resetHold();
+      this.view.calibrationProgress = 0;
+      this.view.visible = false;
+    }
     if (state === "countdown") {
       const remaining = 3 - (perf - this.countStart) / 1000;
       this.view.count = Math.ceil(Math.max(0, remaining));
