@@ -482,10 +482,10 @@ export function App({
                 <p>Swing through matching arrows. No rush.</p>
                 <div className="warmup-counts">
                   <span className="lime">
-                    L · {v.warmupLeft}/3 {v.leftTracked ? "✓" : "○"}
+                    L · {v.warmupLeft}/3 {v.leftTracked ? "●" : "○"}
                   </span>
                   <span className="lilac">
-                    R · {v.warmupRight}/3 {v.rightTracked ? "✓" : "○"}
+                    R · {v.warmupRight}/3 {v.rightTracked ? "●" : "○"}
                   </span>
                 </div>
                 <p className="warmup-next" role="status">

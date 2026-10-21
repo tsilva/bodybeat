@@ -1,6 +1,6 @@
 # Playing Bodybeat
 
-This reference describes the local slicing version. For installation, see [the README](../README.md#try-locally). The hosted demo may run an earlier version.
+This reference describes the calibration-free slicing controls. For installation, see [the README](../README.md#try-locally).
 
 ## Play
 

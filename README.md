@@ -10,7 +10,7 @@
 
 Bodybeat is a webcam rhythm game for players who want to move to music without a handheld controller. Your wrists steer two colored sabers: slice the matching arrows as they reach the hit line on a neon concert stage. Camera frames are processed on your device; there are no accounts, analytics, or application servers.
 
-**Development MVP:** real-player tracking, movement comfort, and timing still need validation. The hosted demo currently uses the earlier sweep/pose/lean controls; the instructions below describe this checkout's slicing version.
+**Development MVP:** real-player tracking, movement comfort, and timing still need validation.
 
 ## Try locally
 
@@ -44,7 +44,7 @@ The included track is an original, locally generated instrumental development de
 
 - [Controls, tracking recovery, and scoring](docs/PLAYING.md) — blade behavior, timing windows, and results.
 - [Development and deployment](docs/DEVELOPMENT.md) — checks, architecture, model preparation, and static hosting.
-- [Verification report](docs/VERIFICATION.md) — measured results and outstanding human tests; earlier sections cover previous control modes.
+- [Verification report](docs/VERIFICATION.md) — measured results and outstanding human tests.
 - [Synthetic browser fixture](tests/README.md) — repeatable application-flow checks using generated landmarks.
 - [Content production](docs/CONTENT.md) — authoring music/maps and preserving version compatibility.
 - [Brand assets](public/brand/README.md) and [third-party notices](docs/THIRD_PARTY.md).
