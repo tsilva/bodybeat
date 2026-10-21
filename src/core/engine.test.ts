@@ -254,6 +254,8 @@ test("tracking recovery requires stable reacquisition and loss is bounded", () =
   assert.equal(guard.lost(0.6), true);
   guard.update(true, 1);
   assert.equal(guard.ready(1.7), false);
+  for (let t = 1.1; t < 1.81; t += 0.1) guard.update(true, t);
+  guard.update(true, 1.81);
   assert.equal(guard.ready(1.81), true);
   guard.update(false, 1.82);
   assert.equal(guard.ready(2), false);
@@ -278,4 +280,16 @@ test("small wrist jitter never accumulates into a successful sweep", () => {
   for (let i = 0; i < 12; i++)
     e.input(sample(0.9 + i * 0.016, Math.sin(i) * 0.01), 1 + i * 0.016);
   assert.equal(e.resolved.size, 0);
+});
+
+test("stalled pose frames cannot trigger recovery or count as stable reacquisition", () => {
+  const guard = new TrackingGuard();
+  guard.reset(0);
+  for (let t = 0; t <= 1; t += 0.1) guard.update(true, t);
+  assert.ok(guard.ready(1));
+  assert.equal(guard.ready(1.5), false);
+  guard.update(true, 2);
+  assert.equal(guard.ready(2), false);
+  for (let t = 2.1; t < 3; t += 0.1) guard.update(true, t);
+  assert.ok(guard.ready(3));
 });

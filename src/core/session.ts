@@ -19,6 +19,7 @@ export class TrackingGuard {
   }
   update(valid: boolean, now: number) {
     if (valid) {
+      if (now - this.lastGood > 0.45) this.stableSince = null;
       this.lastGood = now;
       this.stableSince ??= now;
     } else this.stableSince = null;
@@ -27,6 +28,10 @@ export class TrackingGuard {
     return now - this.lastGood > 0.45;
   }
   ready(now: number) {
-    return this.stableSince !== null && now - this.stableSince >= 0.8;
+    return (
+      this.stableSince !== null &&
+      now - this.lastGood <= 0.25 &&
+      now - this.stableSince >= 0.8
+    );
   }
 }

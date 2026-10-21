@@ -8,13 +8,45 @@ import type {
 } from "../core/types.ts";
 import { DEFAULT_CALIBRATION, DEFAULT_SETTINGS } from "../core/types.ts";
 import { estimateGeometry, normalize } from "../core/input.ts";
-import { GameEngine } from "../core/engine.ts";
+import { GameEngine, MAX_SAMPLE_AGE } from "../core/engine.ts";
 import { TrackingGuard, type SessionState } from "../core/session.ts";
 import { loadPackage, validateTrack } from "../core/content.ts";
 import { AudioTransport } from "./audio.ts";
 import { CameraService, type PosePacket } from "./camera.ts";
 import { readLocal, writeLocal } from "./store.ts";
 import { StageRenderer } from "../render/stage.ts";
+export type CameraPort = Pick<
+  CameraService,
+  | "active"
+  | "backend"
+  | "busy"
+  | "fallback"
+  | "timestampBasis"
+  | "onPose"
+  | "onError"
+  | "onStatus"
+  | "start"
+  | "stop"
+>;
+export type StagePort = Pick<
+  StageRenderer,
+  | "settings"
+  | "frameTimes"
+  | "input"
+  | "load"
+  | "hit"
+  | "reset"
+  | "render"
+  | "dispose"
+>;
+export type SessionDependencies = {
+  camera?: (video: HTMLVideoElement) => CameraPort;
+  stage?: (root: HTMLElement, settings: Settings) => StagePort;
+  audio?: () => AudioTransport;
+  content?: typeof loadPackage;
+  read?: typeof readLocal;
+  write?: typeof writeLocal;
+};
 export type View = {
   state: SessionState;
   status: string;
@@ -101,9 +133,9 @@ export class SessionController {
   };
   settings = { ...DEFAULT_SETTINGS };
   calibration = { ...DEFAULT_CALIBRATION };
-  camera: CameraService;
+  camera: CameraPort;
   audio: AudioTransport | null = null;
-  stage: StageRenderer;
+  stage: StagePort;
   engine: GameEngine | null = null;
   track: Track | null = null;
   guard = new TrackingGuard();
@@ -129,13 +161,16 @@ export class SessionController {
       this.pause("Tab hidden — music and judgments paused.");
   };
   onKey = (e: KeyboardEvent) => {
-    if ((e.target as HTMLElement)?.matches("input,button,select")) return;
     if (e.code === "Escape") {
+      e.preventDefault();
       if (["playing", "countdown"].includes(this.view.state)) this.pause();
       else if (this.view.state === "paused") void this.resume();
     }
     if (
       e.code === "Space" &&
+      !(e.target as HTMLElement)?.closest(
+        "input,select,textarea,[contenteditable=true]",
+      ) &&
       this.view.state === "calibration" &&
       this.view.step === 4
     ) {
@@ -143,12 +178,20 @@ export class SessionController {
       this.tap();
     }
   };
-  constructor(root: HTMLElement, video: HTMLVideoElement) {
+  dependencies: SessionDependencies;
+  constructor(
+    root: HTMLElement,
+    video: HTMLVideoElement,
+    dependencies: SessionDependencies = {},
+  ) {
+    this.dependencies = dependencies;
     this.settings.reducedMotion = matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    this.stage = new StageRenderer(root, this.settings);
-    this.camera = new CameraService(video);
+    this.stage =
+      dependencies.stage?.(root, this.settings) ??
+      new StageRenderer(root, this.settings);
+    this.camera = dependencies.camera?.(video) ?? new CameraService(video);
     this.camera.onPose = (p) => this.pose(p);
     this.camera.onStatus = (status) => this.set({ status });
     this.camera.onError = (message) => this.fail(message);
@@ -159,8 +202,8 @@ export class SessionController {
   }
   async restore() {
     const [settings, calibration, track] = await Promise.all([
-      readLocal("settings", this.settings),
-      readLocal("calibration", this.calibration),
+      (this.dependencies.read ?? readLocal)("settings", this.settings),
+      (this.dependencies.read ?? readLocal)("calibration", this.calibration),
       fetch("/content/neon-pulse/manifest.json")
         .then((r) => r.json())
         .then(validateTrack)
@@ -203,9 +246,10 @@ export class SessionController {
   async saveSettings(settings: Settings) {
     this.settings = settings;
     this.stage.settings = settings;
+    this.emit();
     if (this.audio) this.audio.gain.gain.value = settings.volume;
     try {
-      await writeLocal("settings", settings);
+      await (this.dependencies.write ?? writeLocal)("settings", settings);
     } catch {
       this.view.notice =
         "Local storage is unavailable. Settings will last for this visit.";
@@ -214,7 +258,7 @@ export class SessionController {
   }
   getAudio() {
     if (!this.audio) {
-      this.audio = new AudioTransport();
+      this.audio = this.dependencies.audio?.() ?? new AudioTransport();
       this.audio.gain.gain.value = this.settings.volume;
     }
     return this.audio;
@@ -241,11 +285,9 @@ export class SessionController {
     });
     try {
       await this.getAudio().unlock();
+      if (op !== this.operation || this.disposed) return;
       await this.camera.start();
-      if (op !== this.operation || this.disposed) {
-        this.camera.stop();
-        return;
-      }
+      if (op !== this.operation || this.disposed) return;
       this.guard.reset(performance.now() / 1000);
       this.set({
         state: "calibration",
@@ -284,7 +326,12 @@ export class SessionController {
       this.calibration,
       songTime - this.calibration.timingMs / 1000,
     );
-    const valid = this.sample.valid;
+    const valid =
+      this.sample.valid &&
+      now - packet.timestamp <= MAX_SAMPLE_AGE * 1000 &&
+      (this.view.state !== "playing" ||
+        (this.audio?.position ?? 0) - this.sample.time <= MAX_SAMPLE_AGE);
+    this.sample.valid = valid;
     this.guard.update(valid, now / 1000);
     this.view.confidence = this.sample.confidence;
     this.view.visible = valid;
@@ -324,6 +371,7 @@ export class SessionController {
       this.engine?.input(this.sample, this.audio?.position ?? 0);
   }
   async nextCalibration() {
+    const op = this.operation;
     try {
       if (this.view.step === 0) {
         this.calibration = estimateGeometry(this.frames, this.calibration);
@@ -354,18 +402,30 @@ export class SessionController {
             "Raise each arm once to confirm the mirrored controls.",
           );
       } else {
+        this.calibration.calibratedAt = new Date().toISOString();
+        if (this.timingTimer) clearTimeout(this.timingTimer);
         await this.saveCalibration();
+        if (op !== this.operation || this.disposed) return;
+        await this.selectDifficulty(this.view.difficulty);
+        if (op !== this.operation || this.disposed) return;
         this.set({ state: "select", error: "" });
         return;
       }
-      this.set({ step: this.view.step + 1, error: "" });
+      this.set({
+        step: this.view.step + 1,
+        frames: this.frames.length,
+        error: "",
+      });
     } catch (e) {
       this.set({ error: e instanceof Error ? e.message : String(e) });
     }
   }
   async saveCalibration() {
     try {
-      await writeLocal("calibration", this.calibration);
+      await (this.dependencies.write ?? writeLocal)(
+        "calibration",
+        this.calibration,
+      );
     } catch {
       this.set({
         notice: "Calibration could not be saved. It will last for this visit.",
@@ -437,12 +497,19 @@ export class SessionController {
     });
   }
   async selectDifficulty(difficulty: Difficulty) {
+    const op = this.operation;
     this.set({ difficulty });
-    this.view.best = await readLocal(
+    const best = await (this.dependencies.read ?? readLocal)(
       `best:${this.track?.id ?? "neon-pulse"}:${this.track?.version ?? "1.0.0"}:${difficulty}`,
       0,
     );
-    this.emit();
+    if (
+      op !== this.operation ||
+      this.view.difficulty !== difficulty ||
+      this.disposed
+    )
+      return;
+    this.set({ best });
   }
   async play(preview = false) {
     const op = ++this.operation;
@@ -457,7 +524,10 @@ export class SessionController {
     });
     try {
       await this.getAudio().unlock();
-      const pkg = await loadPackage(this.view.difficulty);
+      const pkg = await (this.dependencies.content ?? loadPackage)(
+        this.view.difficulty,
+      );
+      if (op !== this.operation || this.disposed) return;
       await this.audio!.load(pkg.audio);
       if (Math.abs(this.audio!.buffer!.duration - pkg.track.duration) > 0.05)
         throw new Error("Decoded audio duration does not match the manifest.");
@@ -465,12 +535,10 @@ export class SessionController {
       if (!preview && !this.camera.active) {
         this.set({ status: "Restarting camera and warming MoveNet…" });
         await this.camera.start();
-        if (op !== this.operation || this.disposed) {
-          this.camera.stop();
-          return;
-        }
+        if (op !== this.operation || this.disposed) return;
       }
       this.track = pkg.track;
+      this.view.section = pkg.track.sections[0]?.name ?? "Arrival";
       this.engine = new GameEngine(pkg.map, this.calibration);
       this.stage.load(pkg.map);
       this.engine.onHit = (e, j) => {
@@ -479,10 +547,11 @@ export class SessionController {
           this.audio!.effect(e.mechanic);
         }
       };
-      this.view.best = await readLocal(
+      this.view.best = await (this.dependencies.read ?? readLocal)(
         `best:${pkg.track.id}:${pkg.track.version}:${this.view.difficulty}`,
         0,
       );
+      if (op !== this.operation || this.disposed) return;
       this.guard.reset(performance.now() / 1000);
       this.resumeOffset = 0;
       this.countdown();
@@ -508,7 +577,9 @@ export class SessionController {
     this.set({ state: "paused", status: reason });
   }
   async resume() {
+    const op = this.operation;
     await this.getAudio().unlock();
+    if (op !== this.operation || this.disposed) return;
     if (!this.view.preview && !this.guard.ready(performance.now() / 1000)) {
       this.set({
         state: "recovering",
@@ -540,7 +611,7 @@ export class SessionController {
     const newBest = score.points > this.view.best;
     try {
       if (newBest)
-        await writeLocal(
+        await (this.dependencies.write ?? writeLocal)(
           `best:${this.track!.id}:${this.track!.version}:${this.view.difficulty}`,
           score.points,
         );

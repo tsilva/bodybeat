@@ -7,12 +7,12 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "tsc -b && vite build",
-    "test": "node --experimental-strip-types --test src/core/*.test.ts",
+    "test": "node --experimental-strip-types --test src/core/*.test.ts src/services/*.test.ts",
     "prepare:track": "python3 scripts/generate-track.py",
     "prepare:model": "node scripts/prepare-model.mjs",
     "check:content": "node --experimental-strip-types scripts/check-content.ts",
-    "format": "prettier --write src scripts vite.config.ts package.json tsconfig.json README.md docs/*.md",
-    "format:check": "prettier --check src scripts vite.config.ts package.json tsconfig.json README.md docs/*.md"
+    "format": "prettier --write src scripts tests vite.config.ts package.json tsconfig.json README.md docs/*.md",
+    "format:check": "prettier --check src scripts tests vite.config.ts package.json tsconfig.json README.md docs/*.md"
   },
   "dependencies": {
     "@tensorflow/tfjs-backend-webgpu": "4.22.0",

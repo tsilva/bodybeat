@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bodybeat synthetic browser fixture</title>
+  </head>
+  <body>
+    <div
+      id="fixture-controls"
+      style="
+        position: relative;
+        z-index: 100;
+        background: #321c46;
+        color: #fff;
+        padding: 16px;
+        font: 13px sans-serif;
+      "
+    >
+      <strong
+        >SYNTHETIC TEST FIXTURE · NO CAMERA · LOCAL TEST SCORES ONLY</strong
+      >
+      <p>
+        Uses the real UI, audio, renderer, input interpreter, engine and
+        IndexedDB with synthetic landmarks. Does not test real inference or
+        movement comfort.
+      </p>
+      <div
+        id="fixture-actions"
+        style="display: flex; flex-wrap: wrap; gap: 8px"
+      ></div>
+      <output id="fixture-state" data-testid="fixture-state"></output>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/tests/browser.tsx"></script>
+  </body>
+</html>

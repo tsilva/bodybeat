@@ -107,7 +107,7 @@ export function estimateGeometry(
     centerY,
     shoulderWidth,
     reach: shoulderWidth * 2,
-    calibratedAt: new Date().toISOString(),
+    calibratedAt: "",
   };
 }
 export function poseMatches(

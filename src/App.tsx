@@ -1,0 +1,937 @@
+import React, { useEffect, useRef, useState } from "react";
+import { SessionController } from "./services/session.ts";
+import type { View } from "./services/session.ts";
+import "./style.css";
+const Wave = () => (
+  <svg
+    width="29"
+    height="29"
+    viewBox="0 0 32 32"
+    fill="none"
+    aria-hidden="true"
+  >
+    <path
+      d="M2 17h6l4-11 7 21 4-12h7"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+function Icon({ name, size = 20 }: { name: string; size?: number }) {
+  const paths: Record<string, React.ReactNode> = {
+    arrow: (
+      <>
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </>
+    ),
+    play: <path d="m9 5 11 7-11 7z" />,
+    camera: (
+      <>
+        <rect x="3" y="6" width="13" height="12" rx="3" />
+        <path d="m16 10 5-3v10l-5-3" />
+      </>
+    ),
+    settings: (
+      <>
+        <circle cx="12" cy="12" r="3" />
+        <path d="m10 3 4 0 .7 3 2.3 1 2.7-.8 2 3.5-2.1 2.3v2l2.1 2.5-2 3.5-3-.7-2 1-.7 2.2h-4L9 19.5l-2.1-1-2.8.7-2-3.5L4 13.5v-2l-2-2.3 2-3.5L7 6.5l2-1z" />
+      </>
+    ),
+    headphones: (
+      <>
+        <path d="M4 14v-3a8 8 0 0 1 16 0v3" />
+        <rect x="3" y="12" width="4" height="8" rx="2" />
+        <rect x="17" y="12" width="4" height="8" rx="2" />
+      </>
+    ),
+    shield: (
+      <>
+        <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z" />
+        <path d="m8 12 3 3 5-6" />
+      </>
+    ),
+    pause: (
+      <>
+        <path d="M8 5v14M16 5v14" />
+      </>
+    ),
+    close: <path d="m6 6 12 12M18 6 6 18" />,
+    check: <path d="m5 12 4 4L19 6" />,
+    retry: (
+      <>
+        <path d="M4 10a8 8 0 1 1 1 9M4 4v6h6" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths[name] ?? paths.arrow}
+    </svg>
+  );
+}
+const steps = [
+  {
+    title: "Find your space.",
+    text: "Stand where your shoulders, elbows, wrists and hips fit in the camera. Relax your arms and hold still for two seconds.",
+    label: "Set my center",
+  },
+  {
+    title: "Make room to move.",
+    text: "Open both arms into a comfortable T. Hold for two seconds. This sets your personal reach — no stretching needed.",
+    label: "Set my reach",
+  },
+  {
+    title: "A little to each side.",
+    text: "Keep your feet planted. Gently lean left, return to center, then lean right. Small movements are enough.",
+    label: "Set my lean",
+  },
+  {
+    title: "Meet your colors.",
+    text: "Raise your left arm, then your right. The preview is mirrored: lime L is your left, lilac R is your right.",
+    label: "Controls feel right",
+  },
+  {
+    title: "Find the pocket.",
+    text: "Play the clicks, then tap Space or the tap button on at least eight beats. This estimates audio timing; fine-tune movement offset in Settings.",
+    label: "Save calibration",
+  },
+];
+const defaultController = (root: HTMLElement, video: HTMLVideoElement) =>
+  new SessionController(root, video);
+export function App({
+  createController = defaultController,
+}: { createController?: typeof defaultController } = {}) {
+  const stageRef = useRef<HTMLDivElement>(null),
+    videoRef = useRef<HTMLVideoElement>(null);
+  const [controller, setController] = useState<SessionController | null>(null),
+    [view, setView] = useState<View | null>(null),
+    [settingsOpen, setSettingsOpen] = useState(false),
+    [helpOpen, setHelpOpen] = useState(false),
+    [graphicsError, setGraphicsError] = useState("");
+  useEffect(() => {
+    let c: SessionController;
+    try {
+      c = createController(stageRef.current!, videoRef.current!);
+      setController(c);
+      setView({ ...c.view });
+      const unsub = c.subscribe(() => setView({ ...c.view }));
+      return () => {
+        unsub();
+        void c.dispose();
+      };
+    } catch (e) {
+      setGraphicsError(e instanceof Error ? e.message : String(e));
+    }
+  }, [createController]);
+  useEffect(() => {
+    if (!settingsOpen && !helpOpen) return;
+    const dialog = Array.from(
+      document.querySelectorAll<HTMLElement>("[role=dialog]"),
+    ).at(-1);
+    const first = dialog?.querySelector<HTMLElement>("button");
+    first?.focus();
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopImmediatePropagation();
+        setSettingsOpen(false);
+        setHelpOpen(false);
+      }
+      if (event.key === "Tab" && dialog) {
+        const elements = Array.from(
+          dialog.querySelectorAll<HTMLElement>("button,input"),
+        ).filter((e) => !(e as HTMLButtonElement).disabled);
+        const first = elements[0],
+          last = elements.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", key, true);
+    return () => document.removeEventListener("keydown", key, true);
+  }, [settingsOpen, helpOpen]);
+  const c = controller,
+    v = view;
+  const state = v?.state ?? "welcome";
+  const active = ["playing", "countdown", "paused", "recovering"].includes(
+    state,
+  );
+  const setup = state === "calibration";
+  const previewVisible =
+    setup || !!(active && c?.settings.preview && !v?.preview);
+  const openSettings = () => {
+    if (active) c?.pause();
+    setSettingsOpen(true);
+  };
+  const elapsed = Math.min(c?.track?.duration ?? 72, v?.position ?? 0),
+    remaining = (c?.track?.duration ?? 72) - elapsed;
+  const format = (s: number) =>
+    `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const readyStep =
+    !!v &&
+    (v.step < 2
+      ? v.frames >= 30 && v.visible
+      : v.step === 2
+        ? v.leanLeft >= 0.08 && v.leanRight >= 0.08
+        : v.step === 3
+          ? v.leftVerified && v.rightVerified
+          : v.taps >= 8);
+  return (
+    <div
+      className={`app ${active ? "in-game" : ""} ${state === "welcome" ? "welcome" : ""}`}
+    >
+      <div className="noise" aria-hidden="true" />
+      <header className="header">
+        <button
+          className="brand"
+          onClick={() => c?.home()}
+          aria-label="Bodybeat home"
+        >
+          <Wave />
+          <span>
+            bodybeat<span className="brand-dot">.</span>
+          </span>
+        </button>
+        <span className="header-tag">YOUR BODY. YOUR CONTROLLER.</span>
+        <nav>
+          <button
+            className="nav-link"
+            onClick={() => {
+              if (active) c?.pause();
+              setHelpOpen(true);
+            }}
+          >
+            How to play <span>↗</span>
+          </button>
+          <span className="nav-divider" />
+          <button
+            className="icon-button"
+            aria-label="Open settings"
+            onClick={openSettings}
+          >
+            <Icon name="settings" />
+          </button>
+        </nav>
+      </header>
+      <main>
+        <div
+          className="stage-shell"
+          ref={stageRef}
+          aria-label="Three-dimensional neon concert stage"
+        />
+        <div className={`camera-preview ${previewVisible ? "shown" : ""}`}>
+          <video
+            ref={videoRef}
+            muted
+            playsInline
+            aria-label="Mirrored camera preview"
+          />
+          {previewVisible && (
+            <>
+              <svg
+                viewBox="0 0 1 1"
+                preserveAspectRatio="none"
+                className="camera-landmarks"
+                aria-hidden="true"
+              >
+                {c?.frames
+                  .at(-1)
+                  ?.filter((p) => p.score > 0.35)
+                  .map((p) => (
+                    <circle
+                      key={p.name}
+                      cx={1 - p.x}
+                      cy={p.y}
+                      r=".009"
+                      fill={p.name.startsWith("left") ? "#c8ff7a" : "#dfa3ff"}
+                    />
+                  ))}
+              </svg>
+              <div className="camera-caption">
+                <span className={`status-dot ${v?.visible ? "" : "muted"}`} />
+                {v?.visible ? "Body in view" : "Step into frame"}
+                <span>{Math.round((v?.confidence ?? 0) * 100)}%</span>
+              </div>
+            </>
+          )}
+        </div>
+        {!active && state === "welcome" && (
+          <>
+            <section className="hero">
+              <div className="eyebrow">
+                <span className="tiny-star">✳</span> A NEW WAY TO FEEL THE
+                MUSIC
+              </div>
+              <h1>
+                Your body.
+                <br />
+                <em>The beat.</em>
+              </h1>
+              <p className="hero-copy">
+                Step into the music. Sweep, pose, and lean
+                <br className="desktop-break" /> through a rhythm game that
+                moves with you.
+              </p>
+              <button
+                className="primary large"
+                onClick={() => void c?.setup()}
+                disabled={!c}
+              >
+                <Icon name="camera" />
+                Start moving
+                <Icon name="arrow" />
+              </button>
+              <button
+                className="preview-link"
+                onClick={() => void c?.play(true)}
+                disabled={!c}
+              >
+                <span className="play-circle">
+                  <Icon name="play" size={13} />
+                </span>
+                Take a look at the stage
+                <span className="small-muted">72 sec preview</span>
+              </button>
+              <div className="requirements">
+                <Icon name="headphones" size={15} />
+                <span>Headphones on. A little room. You’re ready.</span>
+              </div>
+            </section>
+            <div className="stage-label">
+              <span className="status-dot" />
+              THE NEON ROOM
+              <span className="stage-label-small">01 / ORIGINAL STAGE</span>
+            </div>
+            <div className="stage-caption">
+              <span className="color-key lime">L</span>
+              <span>MOVE TO THE MUSIC</span>
+              <span className="color-key lilac">R</span>
+            </div>
+            <aside className="track-card">
+              <img
+                src="/content/neon-pulse/artwork.svg"
+                alt="Neon Pulse album artwork"
+              />
+              <div>
+                <span className="micro">YOUR FIRST TRACK</span>
+                <strong>{c?.track?.title ?? "Neon Pulse"}</strong>
+                <span>
+                  120 BPM <i /> 1:12 <i /> Instrumental demo
+                </span>
+              </div>
+              <span className="equalizer" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+            </aside>
+            <section className="movement-strip" aria-label="Three ways to play">
+              <div className="movement">
+                <span className="movement-number">01</span>
+                <div className="gesture sweep-gesture">↔</div>
+                <div>
+                  <h3>Catch the rhythm</h3>
+                  <p>Sweep your arms through the arrows.</p>
+                </div>
+              </div>
+              <div className="movement">
+                <span className="movement-number">02</span>
+                <div className="gesture pose-gesture">╲●╱</div>
+                <div>
+                  <h3>Strike a pose</h3>
+                  <p>Open up. Reach high. Own the drop.</p>
+                </div>
+              </div>
+              <div className="movement">
+                <span className="movement-number">03</span>
+                <div className="gesture lean-gesture">↶</div>
+                <div>
+                  <h3>Go with the flow</h3>
+                  <p>Lean into the openings.</p>
+                </div>
+              </div>
+            </section>
+          </>
+        )}
+        {state === "checking" && (
+          <section className="flow-panel">
+            <span className="eyebrow">GETTING IN SYNC</span>
+            <div className="loading-orbit" />
+            <h2>{v?.preview ? "Meet your stage." : "One beat away."}</h2>
+            <p>{v?.status}</p>
+            <p className="subtle">Camera frames stay on this device.</p>
+            <button className="text-button" onClick={() => c?.home()}>
+              Cancel
+            </button>
+          </section>
+        )}
+        {setup && v && (
+          <section className="flow-panel calibration">
+            <span className="eyebrow">
+              MAKE IT YOURS{" "}
+              <span>{String(v.step + 1).padStart(2, "0")} / 05</span>
+            </span>
+            <div className="step-progress">
+              {steps.map((_, i) => (
+                <span key={i} className={i <= v.step ? "filled" : ""} />
+              ))}
+            </div>
+            <h2>{steps[v.step].title}</h2>
+            <p>{steps[v.step].text}</p>
+            <div className="calibration-status">
+              <span className={`status-dot ${v.visible ? "" : "muted"}`} />
+              {v.visible ? "Tracking your movement" : "Looking for your body"}
+              <span>{Math.round(v.confidence * 100)}% confidence</span>
+            </div>
+            {v.step === 2 && (
+              <div className="verification-pills">
+                <span className={v.leanLeft >= 0.08 ? "verified" : ""}>
+                  ← Left {v.leanLeft >= 0.08 ? "✓" : ""}
+                </span>
+                <span className={v.leanRight >= 0.08 ? "verified" : ""}>
+                  Right → {v.leanRight >= 0.08 ? "✓" : ""}
+                </span>
+              </div>
+            )}
+            {v.step === 3 && (
+              <div className="verification-pills">
+                <span className={v.leftVerified ? "verified" : ""}>
+                  L · Lime {v.leftVerified ? "✓" : ""}
+                </span>
+                <span className={v.rightVerified ? "verified" : ""}>
+                  R · Lilac {v.rightVerified ? "✓" : ""}
+                </span>
+              </div>
+            )}
+            {v.step === 4 && (
+              <div className="timing-controls">
+                <button className="secondary" onClick={() => c?.timing()}>
+                  Play 12 clicks
+                </button>
+                <button className="secondary" onClick={() => c?.tap()}>
+                  Tap the beat · {v.taps}/8
+                </button>
+                <p>
+                  Offset {c?.calibration.timingMs} ms · tap spread{" "}
+                  {v.timingSpread} ms
+                </p>
+              </div>
+            )}
+            {v.error && (
+              <p className="inline-error" role="alert">
+                {v.error}
+              </p>
+            )}
+            <button
+              className="primary"
+              disabled={!readyStep}
+              onClick={() => void c?.nextCalibration()}
+            >
+              {steps[v.step].label}
+              <Icon name="arrow" />
+            </button>
+            {v.step === 4 && (
+              <button
+                className="text-button"
+                onClick={() => {
+                  if (c) {
+                    c.calibration.timingMs = 0;
+                    void c.nextCalibration();
+                  }
+                }}
+              >
+                Use 0 ms for now
+              </button>
+            )}
+            <p className="subtle">
+              Comfort comes first. Keep movements relaxed.
+            </p>
+          </section>
+        )}
+        {state === "select" && (
+          <section className="flow-panel song-select">
+            <span className="eyebrow">FIND YOUR FLOW</span>
+            <h2>
+              Make your
+              <br />
+              <em>next move.</em>
+            </h2>
+            <div className="song-row">
+              <img
+                src="/content/neon-pulse/artwork.svg"
+                alt="Neon Pulse artwork"
+              />
+              <div>
+                <h3>{c?.track?.title ?? "Neon Pulse"}</h3>
+                <p>Bodybeat Studio</p>
+                <span className="micro">120 BPM · 1:12 · DEMO TRACK</span>
+              </div>
+            </div>
+            <div className="difficulty" aria-label="Difficulty">
+              {(["easy", "normal"] as const).map((d) => (
+                <button
+                  key={d}
+                  className={v?.difficulty === d ? "selected" : ""}
+                  aria-pressed={v?.difficulty === d}
+                  onClick={() => void c?.selectDifficulty(d)}
+                >
+                  <strong>{d === "easy" ? "Easy" : "Normal"}</strong>
+                  <span>
+                    {d === "easy" ? "Find your rhythm" : "Feel the challenge"}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="subtle">
+              {v?.difficulty === "easy"
+                ? "Generous timing. Alternating sweeps. Room to breathe."
+                : "Quicker phrases, diagonal sweeps and two-arm hits."}
+            </p>
+            <button
+              className="primary"
+              onClick={() => {
+                if (!c?.calibration.calibratedAt) void c?.setup();
+                else void c.play();
+              }}
+            >
+              <Icon name="play" />
+              {c?.calibration.calibratedAt
+                ? "Let’s play"
+                : "Set up camera to play"}
+              <Icon name="arrow" />
+            </button>
+            <button className="text-button" onClick={() => void c?.play(true)}>
+              Preview stage & music
+            </button>
+            {!!v?.best && (
+              <p className="subtle">
+                Personal best · {v.best.toLocaleString()}
+              </p>
+            )}
+          </section>
+        )}
+        {active && v && (
+          <>
+            <div className="game-top">
+              <div>
+                <span className="micro">
+                  {v.preview ? "STAGE PREVIEW · NO SCORING" : "NEON PULSE"}
+                </span>
+                <strong>{v.preview ? "Feel the room." : v.section}</strong>
+              </div>
+              <div className="combo">
+                <span>
+                  {v.preview ? "—" : (v.score?.combo ?? 0)}
+                  <small>×</small>
+                </span>
+                <span className="micro">{v.preview ? "PREVIEW" : "COMBO"}</span>
+              </div>
+              <div className="game-actions">
+                <span className="micro">{v.difficulty.toUpperCase()}</span>
+                <button
+                  className="icon-button"
+                  onClick={() => c?.pause()}
+                  aria-label="Pause session"
+                >
+                  <Icon name="pause" />
+                </button>
+              </div>
+            </div>
+            {!v.preview && (
+              <div
+                className={`judgment ${v.score?.last === "Miss" ? "miss" : ""}`}
+                style={{
+                  opacity: v.position - (v.score?.lastAt ?? -10) < 0.65 ? 1 : 0,
+                }}
+                aria-live="polite"
+              >
+                {v.score?.last}
+                <span>{v.score?.points.toLocaleString()} PTS</span>
+              </div>
+            )}
+            <div className="game-legend">
+              <span>
+                <b className="lime">L</b> LEFT ARM
+              </span>
+              <span className="hit-plane-label">YOUR HIT LINE</span>
+              <span>
+                RIGHT ARM <b className="lilac">R</b>
+              </span>
+            </div>
+            <div className="song-progress">
+              <div>
+                <span>{format(elapsed)}</span>
+                <span>
+                  NEON PULSE <i />{" "}
+                  {v.preview ? "INSTRUMENTAL DEMO" : "MOVE WITH THE MUSIC"}
+                </span>
+                <span>−{format(remaining)}</span>
+              </div>
+              <progress
+                value={elapsed}
+                max={c?.track?.duration ?? 72}
+                aria-label="Song progress"
+              />
+            </div>
+            {state === "countdown" && (
+              <div className="countdown-overlay">
+                <span className="eyebrow">
+                  {v.preview ? "STAGE PREVIEW" : "FIND YOUR CENTER"}
+                </span>
+                <strong>{v.count || "GO"}</strong>
+                <p>
+                  {v.preview
+                    ? "Music and visuals · no camera needed"
+                    : "Relax your shoulders. Here comes your beat."}
+                </p>
+              </div>
+            )}
+            {(state === "paused" || state === "recovering") && (
+              <div className="overlay-backdrop">
+                <section
+                  className="modal pause-modal"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Session paused"
+                >
+                  <span className="eyebrow">
+                    {state === "recovering"
+                      ? "GET BACK IN THE GROOVE"
+                      : "A MOMENT FOR YOU"}
+                  </span>
+                  <h2>
+                    {state === "recovering"
+                      ? "We’ll wait."
+                      : "Catch your breath."}
+                  </h2>
+                  <p>{v.status}</p>
+                  {state === "recovering" ? (
+                    <>
+                      <div className="loading-orbit small" />
+                      <p className="subtle">
+                        Stable tracking resumes with a three-second count-in.
+                      </p>
+                    </>
+                  ) : (
+                    <button
+                      className="primary"
+                      onClick={() => void c?.resume()}
+                    >
+                      <Icon name="play" />
+                      Resume
+                      <Icon name="arrow" />
+                    </button>
+                  )}
+                  <button className="text-button" onClick={() => c?.home()}>
+                    End session
+                  </button>
+                </section>
+              </div>
+            )}
+          </>
+        )}
+        {state === "results" && v && (
+          <section className="flow-panel results">
+            <span className="eyebrow">
+              TRACK COMPLETE <span>✓</span>
+            </span>
+            <h2>
+              You found
+              <br />
+              <em>your rhythm.</em>
+            </h2>
+            <div className="results-score">
+              {v.score?.points.toLocaleString()}
+              <span>{v.newBest ? "✳ NEW PERSONAL BEST" : "POINTS"}</span>
+            </div>
+            <div className="result-stats">
+              <div>
+                <strong>
+                  {v.accuracy.toFixed(1)}
+                  <small>%</small>
+                </strong>
+                <span>ACCURACY</span>
+              </div>
+              <div>
+                <strong>
+                  {v.score?.maxCombo}
+                  <small>×</small>
+                </strong>
+                <span>MAX COMBO</span>
+              </div>
+            </div>
+            <div className="judgment-breakdown">
+              {(["Perfect", "Good", "Hit", "Miss"] as const).map((j) => (
+                <div key={j}>
+                  <span>{j}</span>
+                  <strong>{v.score?.judgments[j]}</strong>
+                </div>
+              ))}
+            </div>
+            <p className="subtle">
+              Personal best · {v.best.toLocaleString()} · {v.difficulty}
+            </p>
+            <button className="primary" onClick={() => void c?.play()}>
+              <Icon name="retry" />
+              One more time
+              <Icon name="arrow" />
+            </button>
+            <button
+              className="text-button"
+              onClick={() => c?.set({ state: "select" })}
+            >
+              Choose difficulty
+            </button>
+          </section>
+        )}
+        {(state === "error" || graphicsError) && (
+          <section className="flow-panel error-panel" role="alert">
+            <span className="eyebrow">LET’S GET YOU MOVING</span>
+            <h2>
+              A little
+              <br />
+              setup needed.
+            </h2>
+            <p>{graphicsError || v?.error}</p>
+            <button
+              className="primary"
+              onClick={() => void c?.setup()}
+              disabled={!!graphicsError}
+            >
+              Try setup again
+              <Icon name="retry" />
+            </button>
+            <button className="text-button" onClick={() => c?.home()}>
+              Back to home
+            </button>
+            <p className="subtle">
+              Needs HTTPS or localhost, a webcam, WebGL2 and a functioning
+              WebGPU device. No CPU inference fallback is used.
+            </p>
+          </section>
+        )}
+        {v?.notice && (
+          <div className="notice" role="status">
+            {v.notice}
+            <button
+              className="icon-button"
+              aria-label="Dismiss notice"
+              onClick={() => c?.set({ notice: "" })}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          </div>
+        )}
+      </main>
+      {!active && (
+        <footer>
+          <div>
+            <Icon name="shield" size={15} />
+            <span>Just you and the music. Your camera stays private.</span>
+          </div>
+          <span>
+            ON-DEVICE TRACKING <i /> NO ACCOUNT NEEDED
+          </span>
+          <span className="footer-version">BODYBEAT / VOL. 01</span>
+        </footer>
+      )}
+      {c && v && c.settings.diagnostics && (
+        <aside className="diagnostics" aria-label="Developer diagnostics">
+          <strong>LIVE DIAGNOSTICS</strong>
+          <dl>
+            {Object.entries({
+              Backend: v.metrics.backend,
+              "Inference p50 / p95": `${v.metrics.p50.toFixed(1)} / ${v.metrics.p95.toFixed(1)} ms`,
+              "Pose rate": `${v.metrics.hz.toFixed(1)} Hz`,
+              "Render FPS / p95": `${v.metrics.fps.toFixed(1)} / ${v.metrics.frame95.toFixed(1)} ms`,
+              "Tracking confidence": `${Math.round(v.confidence * 100)}%`,
+              "Input sample age": `${v.metrics.age.toFixed(1)} ms`,
+              "Timing offset": `${c.calibration.timingMs} ms`,
+              "Audio output latency": `${((c.audio?.context.outputLatency ?? 0) * 1000).toFixed(1)} ms`,
+              "Timestamp basis": v.metrics.timestampBasis,
+              "Frame source": v.metrics.fallback
+                ? "RAF fallback (30 Hz cap)"
+                : "requestVideoFrameCallback",
+              "In-flight inference": c.camera.busy ? "1" : "0",
+              "Live tensors": v.metrics.tensors,
+            }).map(([k, value]) => (
+              <React.Fragment key={k}>
+                <dt>{k}</dt>
+                <dd>{value}</dd>
+              </React.Fragment>
+            ))}
+          </dl>
+          <p>Inference latency ≠ camera-to-visible latency.</p>
+          {v.benchmark && <p className="benchmark-result">{v.benchmark}</p>}
+        </aside>
+      )}
+      {(settingsOpen || helpOpen) && (
+        <div className="overlay-backdrop">
+          <section
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={settingsOpen ? "Settings" : "How to play"}
+          >
+            <button
+              className="modal-close icon-button"
+              aria-label="Close dialog"
+              onClick={() => {
+                setSettingsOpen(false);
+                setHelpOpen(false);
+              }}
+            >
+              <Icon name="close" />
+            </button>
+            {settingsOpen && c ? (
+              <>
+                <span className="eyebrow">MAKE IT FEEL RIGHT</span>
+                <h2>Your settings.</h2>
+                {(
+                  [
+                    "reducedMotion",
+                    "reducedEffects",
+                    "preview",
+                    "diagnostics",
+                  ] as const
+                ).map((key, i) => (
+                  <label className="setting" key={key}>
+                    <span>
+                      {
+                        [
+                          "Reduced motion",
+                          "Reduced effects",
+                          "Camera during gameplay",
+                          "Developer diagnostics",
+                        ][i]
+                      }
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={c.settings[key]}
+                      onChange={(e) =>
+                        void c.saveSettings({
+                          ...c.settings,
+                          [key]: e.target.checked,
+                        })
+                      }
+                    />
+                  </label>
+                ))}
+                <label className="setting">
+                  <span>Music & effects volume</span>
+                  <input
+                    aria-label="Volume"
+                    type="range"
+                    min="0"
+                    max="1"
+                    step=".05"
+                    value={c.settings.volume}
+                    onChange={(e) =>
+                      void c.saveSettings({
+                        ...c.settings,
+                        volume: Number(e.target.value),
+                      })
+                    }
+                  />
+                </label>
+                <label className="setting">
+                  <span>
+                    Movement timing offset{" "}
+                    <small>{c.calibration.timingMs} ms</small>
+                  </span>
+                  <input
+                    aria-label="Movement timing offset"
+                    type="range"
+                    min="-200"
+                    max="200"
+                    step="5"
+                    value={c.calibration.timingMs}
+                    onChange={(e) => {
+                      c.calibration.timingMs = Number(e.target.value);
+                      c.emit();
+                      void c.saveCalibration();
+                    }}
+                  />
+                </label>
+                <p className="subtle">
+                  Positive offset shifts movement samples earlier. Tune in 5 ms
+                  steps after trying a track.
+                </p>
+                <button
+                  className="secondary"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    void c.setup();
+                  }}
+                >
+                  Recalibrate body & timing
+                </button>
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    void c.benchmark();
+                  }}
+                >
+                  Run stage + WebGPU self-test
+                </button>
+                <p className="subtle">
+                  Self-test uses synthetic frames and real inference. It does
+                  not validate webcam tracking.
+                </p>
+              </>
+            ) : (
+              <>
+                <span className="eyebrow">THREE MOVES. ENDLESS FEELING.</span>
+                <h2>Move with it.</h2>
+                <div className="help-moves">
+                  <p>
+                    <b className="lime">01 / SWEEP</b> Move the indicated wrist
+                    through its arrow in the shown direction as it meets the hit
+                    line. Lime L is left; lilac R is right.
+                  </p>
+                  <p>
+                    <b className="lilac">02 / POSE</b> Match the upcoming open
+                    arms, raised V, or diagonal reach. Hold briefly around the
+                    beat.
+                  </p>
+                  <p>
+                    <b>03 / LEAN</b> Gently move your torso into the indicated
+                    opening. Keep your feet planted.
+                  </p>
+                </div>
+                <p className="subtle">
+                  Escape pauses. Misses are okay — the song keeps going.
+                  Tracking loss pauses automatically and preserves combo.
+                  Headphones recommended.
+                </p>
+                <button className="primary" onClick={() => setHelpOpen(false)}>
+                  Got the rhythm
+                  <Icon name="check" />
+                </button>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

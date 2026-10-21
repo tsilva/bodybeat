@@ -108,6 +108,7 @@ export class CameraService {
         reject(new Error("Camera setup cancelled."));
       };
       worker.onerror = () => {
+        if (generation !== this.generation) return;
         clearTimeout(timeout);
         reject(
           new Error(
@@ -117,6 +118,7 @@ export class CameraService {
         this.onError?.("Pose worker failed. Run setup again.");
       };
       worker.onmessage = ({ data }) => {
+        if (generation !== this.generation) return;
         if (data.type === "ready") {
           clearTimeout(timeout);
           this.backend = data.backend;
@@ -178,11 +180,11 @@ export class CameraService {
       const frame = await createImageBitmap(this.video);
       if (!this.active || generation !== this.generation) {
         frame.close();
-        this.busy = false;
         return;
       }
       this.worker?.postMessage({ type: "frame", frame, timestamp }, [frame]);
     } catch {
+      if (generation !== this.generation) return;
       this.busy = false;
       this.onError?.(
         "Camera frame transfer failed. Try a supported desktop browser.",

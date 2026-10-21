@@ -38,9 +38,9 @@ Desktop/laptop requirements: a functioning WebGPU adapter **including inside mod
 
 Sweep the indicated wrist through the broad arrow target in its displayed direction as it reaches the hit line. Open-arm, raised-V and specified diagonal poses need a short continuous hold. Leans use the calibrated torso center, a comfortable threshold and a short hold. Feet stay planted; no jumps or kicks. Targets are judged in a calibrated **2D** interaction plane, even though they approach in 3D.
 
-Press **Escape** or the pause button to pause. Resume includes a three-second preparation period. Tracking uncertainty suppresses miss finalization immediately; loss lasting 450 ms pauses the song and preserves combo. Stable reacquisition for 800 ms starts a new count-in. Tracking recovery rewinds at most 500 ms; previously resolved events stay resolved. Hiding the tab pauses immediately. Results show weighted accuracy, all judgment counts, maximum combo, personal best and retry.
+Press **Escape** or the pause button to pause. Escape works even when a menu button retains keyboard focus. Resume includes a three-second preparation period. Tracking uncertainty suppresses miss finalization immediately; loss lasting 450 ms pauses the song and preserves combo. Stable reacquisition for 800 ms with a fresh frame within 250 ms starts a new count-in. Stopped or stale inference cannot restart recovery. Tracking recovery rewinds at most 500 ms; previously resolved events stay resolved. Hiding the tab pauses immediately. Results show weighted accuracy, all judgment counts, maximum combo, personal best and retry. Switching difficulty reuses completed calibration and restarts the camera when needed; personal bests load automatically for the selected map.
 
-Settings include reduced motion, reduced effects, optional gameplay camera preview, volume, timing offset, recalibration and live diagnostics. Menus work with a mouse/keyboard. OS reduced-motion preference is used initially. Dialogs support Escape and contain keyboard focus.
+Settings include reduced motion, reduced effects, optional gameplay camera preview, volume, timing offset, recalibration and live diagnostics. Menus work with a mouse/keyboard. OS reduced-motion preference is used initially. Settings and help dialogs support Escape and contain keyboard focus.
 
 ## Timing, recognition and scoring
 
@@ -74,9 +74,13 @@ Perfect/Good/Hit award 1000/700/400 base points. Combo multiplies points by 1×,
 | `src/render/stage.ts`        | Three.js WebGL2 stage, cues, outline, wrist markers/trails, light feedback |
 | `src/core/content.ts`        | Manifest/map schema checks and audio fingerprint validation                |
 | `src/services/store.ts`      | IndexedDB settings, geometry/timing calibration and personal bests         |
-| `src/main.tsx`               | React menus, overlays, setup, results and diagnostics                      |
+| `src/App.tsx`                | React menus, overlays, setup, results and diagnostics                      |
 
 Per-frame recognition and rendering live outside React. UI snapshots update at approximately 8 Hz. Calibration geometry and timing are separate fields. Personal best keys include track ID, track version and difficulty. Ending/retrying releases the camera and worker; leaving the app disposes audio, graphics, listeners and animation work. Storage failures are reported without blocking play.
+
+## End-to-end regression checks
+
+`pnpm test` also covers complete controller sessions, versioned best-score persistence, retry, focused-control keyboard shortcuts, delayed cancellation, stalled/stale tracking, and camera permission/resource handling. For real-browser scored-session checks without a person, use the explicitly labeled [local synthetic fixture](tests/README.md). Its real music, renderer, interpreter, engine and IndexedDB exercise the application flow, while its synthetic landmarks do not establish real-camera quality. It is excluded from the production build.
 
 ## Music, maps and models
 
@@ -96,7 +100,7 @@ See [content production and replacement](docs/CONTENT.md) for the Suno workflow,
 
 Run `pnpm install --frozen-lockfile && pnpm build`, then serve **all of `dist/`** on any HTTPS static host. No backend, API keys, account system or analytics are needed. Keep model/audio/map files at their built paths. The app currently targets the origin root; configuring a subpath requires updating the absolute content/model URLs. For restrictive Content Security Policy, allow same-origin module workers, local assets, blob image handling and WebGPU; do not add runtime CDNs.
 
-Use a stable HTTPS origin so IndexedDB results survive sessions. Test camera permission and WebGPU adapter/backend initialization on the actual deployment. Production hosting has not been provisioned as part of this implementation.
+Use a stable HTTPS origin so IndexedDB results survive sessions. Test camera permission and WebGPU adapter/backend initialization on the actual deployment. The app is hosted at [bodybeat.vercel.app](https://bodybeat.vercel.app), linked to this repository’s `main` branch. Ordered CI delivery is not configured; Git pushes trigger Vercel builds.
 
 ## Privacy and limitations
 
