@@ -1,0 +1,76 @@
+# Development and deployment
+
+Run commands from the repository root. For a short first-play path, see [the README](../README.md). For controls, tracking recovery and scoring, see [Playing Bodybeat](PLAYING.md).
+
+## Local setup
+
+Use Node.js 22.18+ (or Node.js 24+) and pnpm 10.33.0. The repository includes the local MoveNet model, demo audio and maps; no runtime CDN is needed.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev --port auto
+```
+
+Open the URL printed by the server. The development wrapper accepts `--port auto`, selects an available port, and never stops another server. Keep the same origin/port when you want to retain browser-local settings and personal bests. A production build uses a stable origin.
+
+```sh
+pnpm test
+pnpm check:content
+pnpm build
+```
+
+The install policy blocks packages published within seven days and exotic subdependencies. Dependencies are pinned, the lockfile is tracked, and dependency lifecycle scripts are disabled. Vite's development server API builds the app without a framework plugin.
+
+Desktop/laptop requirements: a functioning WebGPU adapter **including inside module workers**, WebGL2, OffscreenCanvas, transferable ImageBitmap, a webcam, and Web Audio. Use HTTPS or localhost. Enable hardware acceleration if the GPU check fails. Current desktop Chrome or Edge is a useful starting point; actual support is tested at setup. No CPU or WebGL inference fallback is used. Headphones and a clear, well-lit space help.
+
+**Try before allowing a camera:** “Take a look at the stage” plays the complete 72-second demo with targets. Stage preview never judges actions or saves a personal best. Settings → “Run stage + WebGPU self-test” runs the actual model on 90 synthetic frames alongside music/rendering. This checks the GPU/model path, not human tracking.
+
+## Architecture
+
+| Module                       | Responsibility                                                         |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| `src/services/session.ts`    | State transitions, count-ins, recovery, lifecycle, UI snapshots        |
+| `src/services/camera.ts`     | Permission, stream, frame timestamps, one-in-flight delivery           |
+| `src/workers/pose.worker.ts` | WebGPU initialization, MoveNet warmup/inference, resource disposal     |
+| `src/core/sabers.ts`         | Fixed wrist mapping, shared blade geometry, practice progression       |
+| `src/core/input.ts`          | Shared intersection primitives and legacy recognition helpers          |
+| `src/services/audio.ts`      | Decoded music, authoritative clock, pause/resume, quiet effects        |
+| `src/core/engine.ts`         | Scheduling, bounded judgments, combo/score, completion                 |
+| `src/render/stage.ts`        | Three.js WebGL2 stage, slice targets, sabers, trails and hit feedback  |
+| `src/core/content.ts`        | Manifest/map schema checks and audio fingerprint validation            |
+| `src/services/store.ts`      | IndexedDB settings, optional saber timing and versioned personal bests |
+| `src/App.tsx`                | React menus, warmup coaching, results and diagnostics                  |
+
+Per-frame recognition and rendering live outside React. UI snapshots update at approximately 8 Hz. The controls do not learn or persist body geometry. Optional timing is stored separately under `timing:sabers-v1`. Personal best keys include track ID, track version and difficulty. Ending/retrying releases the camera and worker; leaving the app disposes audio, graphics, listeners and animation work. Storage failures are reported without blocking play.
+
+## End-to-end regression checks
+
+`pnpm test` also covers complete controller sessions, versioned best-score persistence, retry, focused-control keyboard shortcuts, delayed cancellation, stalled/stale tracking, and camera permission/resource handling. For real-browser scored-session checks without a person, use the explicitly labeled [local synthetic fixture](../tests/README.md). Its real music, renderer, interpreter, engine and IndexedDB exercise the application flow, while its synthetic landmarks do not establish real-camera quality. It is excluded from the production build.
+
+## Music, maps and models
+
+**Neon Pulse is an original, deterministic instrumental development demo generated locally by `scripts/generate-track.py`. It is not Suno-generated and is not the proposed final soundtrack.** It is 72 seconds, mono PCM WAV at 22,050 Hz, with fixed 120 BPM percussion, bass, arpeggios and pads. Maps are authored as repeating choreographed phrases against this exact rendered audio. Easy has 56 slices; Normal has 112 slices. The version 2.0.0 maps replace pose/lean challenges while preserving the exact original delivery audio. All assets and JSON are versioned in `public/content/neon-pulse/`.
+
+```sh
+pnpm prepare:track  # deterministic; overwrites only the demo package
+pnpm prepare:model # public official MoveNet Lightning v4 download; no credentials
+pnpm check:content # checks maps, audio SHA-256 and local model fingerprints
+```
+
+`prepare:model` downloads through the official TensorFlow Hub URL (which redirects to Google's Kaggle storage), serves files locally at runtime, and records provenance plus SHA-256 hashes. Model input is 192×192 RGB int32; output is 17 normalized y/x/confidence triples. Frames are letterboxed and output coordinates are unpadded. The model uses the Apache 2.0 license; see its local license and [third-party notices](THIRD_PARTY.md).
+
+See [content production and replacement](CONTENT.md) for the Suno workflow, exact event schema, movement-review checklist and versioning rules. Do not reuse old map fingerprints after changing music without reauthoring and reviewing timing.
+
+## Deploy
+
+Brand artwork, source PNGs, export dimensions, and regeneration notes live in [public/brand](../public/brand/README.md). The page includes the matching favicon, home-screen icons, web manifest, and social preview. Social image URLs in `index.html` use `https://bodybeat.vercel.app`; update them when deploying under a different public hostname. The root `logo.png` is the cropped README logo.
+
+Run `pnpm install --frozen-lockfile && pnpm build`, then serve **all of `dist/`** on any HTTPS static host. No backend, API keys, account system or analytics are needed. Keep model/audio/map files at their built paths. The app currently targets the origin root; configuring a subpath requires updating the absolute content/model URLs. For restrictive Content Security Policy, allow same-origin module workers, local assets, blob image handling and WebGPU; do not add runtime CDNs.
+
+Use a stable HTTPS origin so IndexedDB results survive sessions. Test camera permission and WebGPU adapter/backend initialization on the actual deployment. The app is hosted at [bodybeat.vercel.app](https://bodybeat.vercel.app), linked to this repository’s `main` branch. Ordered CI delivery is not configured; Git pushes trigger Vercel builds.
+
+## Privacy and limitations
+
+Only settings, optional timing and best scores are persisted in IndexedDB. Previously saved body-calibration data is ignored. Frames stay in memory and are never uploaded or saved. The initial install/model-preparation commands need the network; normal runtime assets are local. Browser permissions and hardware availability remain under the player's control.
+
+The 60 FPS / approximately 30 pose Hz goals must be measured together on representative hardware. Diagnostics distinguish inference p50/p95, pose rate, frame p95, confidence, sample age, timestamp basis, output latency, timing offset and live tensors. None of these alone measures total sensor-to-visible-response latency. Synthetic tests do not validate real-camera ergonomics or perceptual synchronization. Read [the verification report](VERIFICATION.md) before treating this build as release-ready.

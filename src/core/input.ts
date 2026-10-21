@@ -135,14 +135,15 @@ export function poseMatches(
 export function segmentCrossing(
   a: Point,
   b: Point,
-  target: GameEvent["target"],
+  target: GameEvent["target"] & { radiusY?: number },
 ): number | null {
   let lo = 0,
     hi = 1;
   for (const key of ["x", "y"] as const) {
     const d = b[key] - a[key],
-      min = target[key] - target.radius,
-      max = target[key] + target.radius;
+      radius = key === "y" ? (target.radiusY ?? target.radius) : target.radius,
+      min = target[key] - radius,
+      max = target[key] + radius;
     if (Math.abs(d) < 1e-8) {
       if (a[key] < min || a[key] > max) return null;
     } else {

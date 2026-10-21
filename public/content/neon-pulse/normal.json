@@ -2,8 +2,9 @@
   "schemaVersion": 1,
   "audioSha256": "755bf1e4580f52284047d84c8a63d0b76cc0f26c874d5725b3805656f1bc96c4",
   "trackId": "neon-pulse",
-  "trackVersion": "1.0.0",
+  "trackVersion": "2.0.0",
   "difficulty": "normal",
+  "controlMode": "sabers-v1",
   "events": [
     {
       "id": "normal-001",
@@ -11,9 +12,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -26,9 +27,9 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -41,12 +42,12 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
@@ -56,13 +57,13 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
-        -1,
-        0.65
+        1,
+        0.4
       ]
     },
     {
@@ -71,9 +72,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -86,9 +87,9 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -101,12 +102,12 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.4,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
@@ -116,13 +117,13 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.4,
+        "radius": 0.23
       },
       "direction": [
-        -1,
-        0.65
+        1,
+        0.4
       ]
     },
     {
@@ -131,9 +132,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -146,9 +147,9 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -161,24 +162,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
-      },
-      "direction": [
-        1,
-        0
-      ]
-    },
-    {
-      "id": "normal-012",
-      "time": 9.5,
-      "mechanic": "sweep",
-      "arm": "right",
-      "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -186,28 +172,49 @@
       ]
     },
     {
+      "id": "normal-012",
+      "time": 10.0,
+      "mechanic": "sweep",
+      "arm": "right",
+      "target": {
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
+      },
+      "direction": [
+        1,
+        0.4
+      ]
+    },
+    {
       "id": "normal-013",
       "time": 10.5,
-      "mechanic": "pose",
-      "pose": "open",
+      "mechanic": "sweep",
+      "arm": "left",
       "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
-      "duration": 0.12
+      "direction": [
+        1,
+        0
+      ]
     },
     {
       "id": "normal-014",
-      "time": 11.5,
-      "mechanic": "lean",
-      "side": "left",
+      "time": 10.5,
+      "mechanic": "sweep",
+      "arm": "right",
       "target": {
-        "x": -0.35,
-        "y": 0,
-        "radius": 0.3
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
-      "duration": 0.15
+      "direction": [
+        -1,
+        0
+      ]
     },
     {
       "id": "normal-015",
@@ -215,12 +222,12 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
@@ -230,12 +237,12 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
-        -1,
+        1,
         0
       ]
     },
@@ -245,9 +252,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -260,13 +267,13 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
         -1,
-        0.65
+        -0.4
       ]
     },
     {
@@ -275,12 +282,12 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
@@ -290,12 +297,12 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
-        -1,
+        1,
         0
       ]
     },
@@ -305,9 +312,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.4,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -320,13 +327,13 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.4,
+        "radius": 0.23
       },
       "direction": [
         -1,
-        0.65
+        -0.4
       ]
     },
     {
@@ -335,12 +342,12 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
@@ -350,12 +357,12 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
-        -1,
+        1,
         0
       ]
     },
@@ -365,9 +372,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -376,13 +383,28 @@
     },
     {
       "id": "normal-026",
-      "time": 17.5,
+      "time": 18.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
+      },
+      "direction": [
+        -1,
+        -0.4
+      ]
+    },
+    {
+      "id": "normal-027",
+      "time": 18.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -390,28 +412,19 @@
       ]
     },
     {
-      "id": "normal-027",
-      "time": 18.5,
-      "mechanic": "pose",
-      "pose": "v",
-      "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
-      },
-      "duration": 0.12
-    },
-    {
       "id": "normal-028",
-      "time": 19.5,
-      "mechanic": "lean",
-      "side": "right",
+      "time": 18.5,
+      "mechanic": "sweep",
+      "arm": "right",
       "target": {
-        "x": 0.35,
-        "y": 0,
-        "radius": 0.3
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
-      "duration": 0.15
+      "direction": [
+        1,
+        0
+      ]
     },
     {
       "id": "normal-029",
@@ -419,9 +432,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -434,9 +447,9 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -449,12 +462,12 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
@@ -464,13 +477,13 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
-        -1,
-        0.65
+        1,
+        0.4
       ]
     },
     {
@@ -479,9 +492,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -494,9 +507,9 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -509,12 +522,12 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.4,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
@@ -524,13 +537,13 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.4,
+        "radius": 0.23
       },
       "direction": [
-        -1,
-        0.65
+        1,
+        0.4
       ]
     },
     {
@@ -539,9 +552,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -554,9 +567,9 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -569,24 +582,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
-      },
-      "direction": [
-        1,
-        0
-      ]
-    },
-    {
-      "id": "normal-040",
-      "time": 25.5,
-      "mechanic": "sweep",
-      "arm": "right",
-      "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -594,28 +592,49 @@
       ]
     },
     {
+      "id": "normal-040",
+      "time": 26.0,
+      "mechanic": "sweep",
+      "arm": "right",
+      "target": {
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
+      },
+      "direction": [
+        1,
+        0.4
+      ]
+    },
+    {
       "id": "normal-041",
       "time": 26.5,
-      "mechanic": "pose",
-      "pose": "open",
+      "mechanic": "sweep",
+      "arm": "left",
       "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
-      "duration": 0.12
+      "direction": [
+        1,
+        0
+      ]
     },
     {
       "id": "normal-042",
-      "time": 27.5,
-      "mechanic": "lean",
-      "side": "left",
+      "time": 26.5,
+      "mechanic": "sweep",
+      "arm": "right",
       "target": {
-        "x": -0.35,
-        "y": 0,
-        "radius": 0.3
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
-      "duration": 0.15
+      "direction": [
+        -1,
+        0
+      ]
     },
     {
       "id": "normal-043",
@@ -623,12 +642,12 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
@@ -638,12 +657,12 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
-        -1,
+        1,
         0
       ]
     },
@@ -653,9 +672,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -668,13 +687,13 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
         -1,
-        0.65
+        -0.4
       ]
     },
     {
@@ -683,12 +702,12 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
@@ -698,12 +717,12 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
-        -1,
+        1,
         0
       ]
     },
@@ -713,9 +732,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.4,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -728,13 +747,13 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.4,
+        "radius": 0.23
       },
       "direction": [
         -1,
-        0.65
+        -0.4
       ]
     },
     {
@@ -743,12 +762,12 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
@@ -758,12 +777,12 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
-        -1,
+        1,
         0
       ]
     },
@@ -773,9 +792,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -784,13 +803,28 @@
     },
     {
       "id": "normal-054",
-      "time": 33.5,
+      "time": 34.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
+      },
+      "direction": [
+        -1,
+        -0.4
+      ]
+    },
+    {
+      "id": "normal-055",
+      "time": 34.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -798,27 +832,14 @@
       ]
     },
     {
-      "id": "normal-055",
-      "time": 34.5,
-      "mechanic": "pose",
-      "pose": "diagonal",
-      "side": "right",
-      "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
-      },
-      "duration": 0.12
-    },
-    {
       "id": "normal-056",
-      "time": 36.5,
+      "time": 34.5,
       "mechanic": "sweep",
-      "arm": "left",
+      "arm": "right",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -827,151 +848,151 @@
     },
     {
       "id": "normal-057",
-      "time": 37.0,
+      "time": 36.5,
       "mechanic": "sweep",
-      "arm": "right",
+      "arm": "left",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
-        -1,
+        1,
         0
       ]
     },
     {
       "id": "normal-058",
-      "time": 37.5,
+      "time": 37.0,
       "mechanic": "sweep",
-      "arm": "left",
+      "arm": "right",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
     {
       "id": "normal-059",
-      "time": 38.0,
-      "mechanic": "sweep",
-      "arm": "right",
-      "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
-      },
-      "direction": [
-        -1,
-        0.65
-      ]
-    },
-    {
-      "id": "normal-060",
-      "time": 38.5,
+      "time": 37.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
     {
-      "id": "normal-061",
-      "time": 39.0,
+      "id": "normal-060",
+      "time": 38.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
-        -1,
+        1,
+        0.4
+      ]
+    },
+    {
+      "id": "normal-061",
+      "time": 38.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
+      },
+      "direction": [
+        1,
         0
       ]
     },
     {
       "id": "normal-062",
-      "time": 39.5,
+      "time": 39.0,
       "mechanic": "sweep",
-      "arm": "left",
+      "arm": "right",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
     {
       "id": "normal-063",
-      "time": 40.0,
-      "mechanic": "sweep",
-      "arm": "right",
-      "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
-      },
-      "direction": [
-        -1,
-        0.65
-      ]
-    },
-    {
-      "id": "normal-064",
-      "time": 40.5,
+      "time": 39.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.4,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
     {
-      "id": "normal-065",
-      "time": 41.0,
+      "id": "normal-064",
+      "time": 40.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.4,
+        "radius": 0.23
       },
       "direction": [
-        -1,
+        1,
+        0.4
+      ]
+    },
+    {
+      "id": "normal-065",
+      "time": 40.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
+      },
+      "direction": [
+        1,
         0
       ]
     },
     {
       "id": "normal-066",
-      "time": 41.5,
+      "time": 41.0,
       "mechanic": "sweep",
-      "arm": "left",
+      "arm": "right",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
@@ -979,11 +1000,11 @@
       "id": "normal-067",
       "time": 41.5,
       "mechanic": "sweep",
-      "arm": "right",
+      "arm": "left",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -992,37 +1013,28 @@
     },
     {
       "id": "normal-068",
-      "time": 42.5,
-      "mechanic": "pose",
-      "pose": "open",
+      "time": 42.0,
+      "mechanic": "sweep",
+      "arm": "right",
       "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
-      "duration": 0.12
+      "direction": [
+        1,
+        0.4
+      ]
     },
     {
       "id": "normal-069",
-      "time": 43.5,
-      "mechanic": "lean",
-      "side": "left",
-      "target": {
-        "x": -0.35,
-        "y": 0,
-        "radius": 0.3
-      },
-      "duration": 0.15
-    },
-    {
-      "id": "normal-070",
-      "time": 44.5,
+      "time": 42.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1030,14 +1042,29 @@
       ]
     },
     {
-      "id": "normal-071",
-      "time": 45.0,
+      "id": "normal-070",
+      "time": 42.5,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
+      },
+      "direction": [
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "normal-071",
+      "time": 44.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -1046,13 +1073,13 @@
     },
     {
       "id": "normal-072",
-      "time": 45.5,
+      "time": 45.0,
       "mechanic": "sweep",
-      "arm": "left",
+      "arm": "right",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1061,28 +1088,13 @@
     },
     {
       "id": "normal-073",
-      "time": 46.0,
-      "mechanic": "sweep",
-      "arm": "right",
-      "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
-      },
-      "direction": [
-        -1,
-        0.65
-      ]
-    },
-    {
-      "id": "normal-074",
-      "time": 46.5,
+      "time": 45.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1090,14 +1102,29 @@
       ]
     },
     {
-      "id": "normal-075",
-      "time": 47.0,
+      "id": "normal-074",
+      "time": 46.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
+      },
+      "direction": [
+        -1,
+        -0.4
+      ]
+    },
+    {
+      "id": "normal-075",
+      "time": 46.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -1106,13 +1133,13 @@
     },
     {
       "id": "normal-076",
-      "time": 47.5,
+      "time": 47.0,
       "mechanic": "sweep",
-      "arm": "left",
+      "arm": "right",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1121,28 +1148,13 @@
     },
     {
       "id": "normal-077",
-      "time": 48.0,
-      "mechanic": "sweep",
-      "arm": "right",
-      "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
-      },
-      "direction": [
-        -1,
-        0.65
-      ]
-    },
-    {
-      "id": "normal-078",
-      "time": 48.5,
+      "time": 47.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.4,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1150,14 +1162,29 @@
       ]
     },
     {
-      "id": "normal-079",
-      "time": 49.0,
+      "id": "normal-078",
+      "time": 48.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.4,
+        "radius": 0.23
+      },
+      "direction": [
+        -1,
+        -0.4
+      ]
+    },
+    {
+      "id": "normal-079",
+      "time": 48.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -1166,13 +1193,13 @@
     },
     {
       "id": "normal-080",
-      "time": 49.5,
+      "time": 49.0,
       "mechanic": "sweep",
-      "arm": "left",
+      "arm": "right",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1183,38 +1210,11 @@
       "id": "normal-081",
       "time": 49.5,
       "mechanic": "sweep",
-      "arm": "right",
-      "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
-      },
-      "direction": [
-        -1,
-        0
-      ]
-    },
-    {
-      "id": "normal-082",
-      "time": 50.5,
-      "mechanic": "pose",
-      "pose": "v",
-      "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
-      },
-      "duration": 0.12
-    },
-    {
-      "id": "normal-083",
-      "time": 52.5,
-      "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1222,14 +1222,29 @@
       ]
     },
     {
-      "id": "normal-084",
-      "time": 53.0,
+      "id": "normal-082",
+      "time": 50.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
+      },
+      "direction": [
+        -1,
+        -0.4
+      ]
+    },
+    {
+      "id": "normal-083",
+      "time": 50.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -1237,14 +1252,29 @@
       ]
     },
     {
+      "id": "normal-084",
+      "time": 50.5,
+      "mechanic": "sweep",
+      "arm": "right",
+      "target": {
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
+      },
+      "direction": [
+        1,
+        0
+      ]
+    },
+    {
       "id": "normal-085",
-      "time": 53.5,
+      "time": 52.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1253,58 +1283,58 @@
     },
     {
       "id": "normal-086",
-      "time": 54.0,
+      "time": 53.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         -1,
-        0.65
+        0
       ]
     },
     {
       "id": "normal-087",
-      "time": 54.5,
+      "time": 53.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
     {
       "id": "normal-088",
-      "time": 55.0,
+      "time": 54.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
-        -1,
-        0
+        1,
+        0.4
       ]
     },
     {
       "id": "normal-089",
-      "time": 55.5,
+      "time": 54.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1313,58 +1343,58 @@
     },
     {
       "id": "normal-090",
-      "time": 56.0,
+      "time": 55.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         -1,
-        0.65
+        0
       ]
     },
     {
       "id": "normal-091",
-      "time": 56.5,
+      "time": 55.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.4,
+        "radius": 0.23
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
     {
       "id": "normal-092",
-      "time": 57.0,
+      "time": 56.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.4,
+        "radius": 0.23
       },
       "direction": [
-        -1,
-        0
+        1,
+        0.4
       ]
     },
     {
       "id": "normal-093",
-      "time": 57.5,
+      "time": 56.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1373,13 +1403,13 @@
     },
     {
       "id": "normal-094",
-      "time": 57.5,
+      "time": 57.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -1388,37 +1418,43 @@
     },
     {
       "id": "normal-095",
-      "time": 58.5,
-      "mechanic": "pose",
-      "pose": "open",
-      "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
-      },
-      "duration": 0.12
-    },
-    {
-      "id": "normal-096",
-      "time": 59.5,
-      "mechanic": "lean",
-      "side": "left",
-      "target": {
-        "x": -0.35,
-        "y": 0,
-        "radius": 0.3
-      },
-      "duration": 0.15
-    },
-    {
-      "id": "normal-097",
-      "time": 60.5,
+      "time": 57.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
+      },
+      "direction": [
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "normal-096",
+      "time": 58.0,
+      "mechanic": "sweep",
+      "arm": "right",
+      "target": {
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
+      },
+      "direction": [
+        1,
+        0.4
+      ]
+    },
+    {
+      "id": "normal-097",
+      "time": 58.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1427,13 +1463,13 @@
     },
     {
       "id": "normal-098",
-      "time": 61.0,
+      "time": 58.5,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -1442,13 +1478,28 @@
     },
     {
       "id": "normal-099",
-      "time": 61.5,
+      "time": 60.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
+      },
+      "direction": [
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "normal-100",
+      "time": 61.0,
+      "mechanic": "sweep",
+      "arm": "right",
+      "target": {
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1456,29 +1507,14 @@
       ]
     },
     {
-      "id": "normal-100",
-      "time": 62.0,
-      "mechanic": "sweep",
-      "arm": "right",
-      "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
-      },
-      "direction": [
-        -1,
-        0.65
-      ]
-    },
-    {
       "id": "normal-101",
-      "time": 62.5,
+      "time": 61.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1487,13 +1523,28 @@
     },
     {
       "id": "normal-102",
-      "time": 63.0,
+      "time": 62.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
+      },
+      "direction": [
+        -1,
+        -0.4
+      ]
+    },
+    {
+      "id": "normal-103",
+      "time": 62.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -1501,14 +1552,14 @@
       ]
     },
     {
-      "id": "normal-103",
-      "time": 63.5,
+      "id": "normal-104",
+      "time": 63.0,
       "mechanic": "sweep",
-      "arm": "left",
+      "arm": "right",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1516,29 +1567,14 @@
       ]
     },
     {
-      "id": "normal-104",
-      "time": 64.0,
-      "mechanic": "sweep",
-      "arm": "right",
-      "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
-      },
-      "direction": [
-        -1,
-        0.65
-      ]
-    },
-    {
       "id": "normal-105",
-      "time": 64.5,
+      "time": 63.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": -0.38,
+        "y": 0.4,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1547,13 +1583,28 @@
     },
     {
       "id": "normal-106",
-      "time": 65.0,
+      "time": 64.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.4,
+        "radius": 0.23
+      },
+      "direction": [
+        -1,
+        -0.4
+      ]
+    },
+    {
+      "id": "normal-107",
+      "time": 64.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -1561,14 +1612,14 @@
       ]
     },
     {
-      "id": "normal-107",
-      "time": 65.5,
+      "id": "normal-108",
+      "time": 65.0,
       "mechanic": "sweep",
-      "arm": "left",
+      "arm": "right",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.12,
+        "radius": 0.23
       },
       "direction": [
         1,
@@ -1576,14 +1627,44 @@
       ]
     },
     {
-      "id": "normal-108",
+      "id": "normal-109",
       "time": 65.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.34,
+        "radius": 0.23
+      },
+      "direction": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "normal-110",
+      "time": 66.0,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.21
+        "x": 0.38,
+        "y": 0.34,
+        "radius": 0.23
+      },
+      "direction": [
+        -1,
+        -0.4
+      ]
+    },
+    {
+      "id": "normal-111",
+      "time": 66.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
       "direction": [
         -1,
@@ -1591,29 +1672,19 @@
       ]
     },
     {
-      "id": "normal-109",
+      "id": "normal-112",
       "time": 66.5,
-      "mechanic": "pose",
-      "pose": "diagonal",
-      "side": "right",
+      "mechanic": "sweep",
+      "arm": "right",
       "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
+        "x": 0.38,
+        "y": 0.22,
+        "radius": 0.23
       },
-      "duration": 0.12
-    },
-    {
-      "id": "normal-110",
-      "time": 67.5,
-      "mechanic": "lean",
-      "side": "right",
-      "target": {
-        "x": 0.35,
-        "y": 0,
-        "radius": 0.3
-      },
-      "duration": 0.15
+      "direction": [
+        1,
+        0
+      ]
     }
   ]
 }

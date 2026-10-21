@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { SessionController } from "./services/session.ts";
-import { CALIBRATION_STEPS as steps } from "./core/calibration.ts";
 import type { View } from "./services/session.ts";
 import "./style.css";
 const Wave = () => (
@@ -82,58 +81,6 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
     </svg>
   );
 }
-function CalibrationPose({ step }: { step: number }) {
-  const lean = step === 2 ? -16 : step === 3 ? 16 : 0;
-  const left =
-    step === 1 ? "35,58 12,58" : step === 4 ? "35,38 28,14" : "40,81 36,103";
-  const right =
-    step === 1
-      ? "125,58 148,58"
-      : step === 5
-        ? "125,38 132,14"
-        : "120,81 124,103";
-  return (
-    <svg
-      className="calibration-pose"
-      viewBox="0 0 160 150"
-      role="img"
-      aria-label={`${steps[step].title} Pose example, shown as a mirror.`}
-    >
-      <path d="M48 140h64" stroke="#ffffff25" strokeWidth="2" />
-      <g
-        transform={`translate(${lean} 0)`}
-        fill="none"
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <circle cx="80" cy="25" r="12" stroke="#e7deef" />
-        <path d="M80 40v54M56 58h48" stroke="#e7deef" />
-        <polyline points={`56,58 ${left}`} stroke="#c8ff7a" />
-        <polyline points={`104,58 ${right}`} stroke="#dfa3ff" />
-      </g>
-      <path
-        d={`M${80 + lean} 94L59 132M${80 + lean} 94L101 132`}
-        fill="none"
-        stroke="#e7deef"
-        strokeWidth="6"
-        strokeLinecap="round"
-      />
-      <text x="12" y="134" fill="#c8ff7a" fontSize="12" fontFamily="sans-serif">
-        L
-      </text>
-      <text
-        x="140"
-        y="134"
-        fill="#dfa3ff"
-        fontSize="12"
-        fontFamily="sans-serif"
-      >
-        R
-      </text>
-    </svg>
-  );
-}
 const defaultController = (root: HTMLElement, video: HTMLVideoElement) =>
   new SessionController(root, video);
 export function App({
@@ -196,12 +143,16 @@ export function App({
   const c = controller,
     v = view;
   const state = v?.state ?? "welcome";
-  const active = ["playing", "countdown", "paused", "recovering"].includes(
-    state,
-  );
-  const setup = state === "calibration";
+  const active = [
+    "warmup",
+    "playing",
+    "countdown",
+    "paused",
+    "recovering",
+  ].includes(state);
+  const warming = state === "warmup";
   const previewVisible =
-    setup || !!(active && c?.settings.preview && !v?.preview);
+    warming || !!(active && c?.settings.preview && !v?.preview);
   const openSettings = () => {
     if (active) c?.pause();
     setSettingsOpen(true);
@@ -211,11 +162,11 @@ export function App({
   const format = (s: number) =>
     `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   useEffect(() => {
-    c?.setCalibrationPaused(settingsOpen || helpOpen);
+    c?.setMenuOpen(settingsOpen || helpOpen);
   }, [c, settingsOpen, helpOpen]);
   return (
     <div
-      className={`app ${setup ? "calibrating" : ""} ${active ? "in-game" : ""} ${state === "welcome" ? "welcome" : ""}`}
+      className={`app ${active ? "in-game" : ""} ${state === "welcome" ? "welcome" : ""}`}
     >
       <div className="noise" aria-hidden="true" />
       <header className="header">
@@ -256,10 +207,7 @@ export function App({
           ref={stageRef}
           aria-label="Three-dimensional neon concert stage"
         />
-        <div
-          className={`camera-preview ${previewVisible ? "shown" : ""} ${setup && v?.framing.ready ? "framing-ready" : ""}`}
-          style={{ "--camera-aspect": videoAspect } as React.CSSProperties}
-        >
+        <div className={`camera-preview ${previewVisible ? "shown" : ""}`}>
           <div className="camera-feed" style={{ aspectRatio: videoAspect }}>
             <video
               ref={videoRef}
@@ -275,20 +223,6 @@ export function App({
             />
             {previewVisible && (
               <>
-                {setup && (
-                  <svg
-                    className="framing-guide"
-                    viewBox="0 0 1 1"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    <rect x=".04" y=".04" width=".92" height=".88" rx=".025" />
-                    <path
-                      className="framing-silhouette"
-                      d="M.43 .24a.07 .08 0 1 0 .14 0a.07 .08 0 1 0 -.14 0M.38 .4Q.5 .34 .62 .4L.58 .73H.42ZM.38 .4L.29 .55L.29 .75M.62 .4L.71 .55L.71 .75M.42 .73H.58"
-                    />
-                  </svg>
-                )}
                 <svg
                   viewBox="0 0 1 1"
                   preserveAspectRatio="none"
@@ -297,56 +231,22 @@ export function App({
                 >
                   {c?.frames
                     .at(-1)
-                    ?.filter((p) => p.score > 0.35)
+                    ?.filter((p) => p.name.endsWith("wrist") && p.score >= 0.35)
                     .map((p) => (
                       <circle
                         key={p.name}
                         cx={1 - p.x}
                         cy={p.y}
-                        r=".009"
+                        r=".02"
                         fill={p.name.startsWith("left") ? "#c8ff7a" : "#dfa3ff"}
                       />
                     ))}
                 </svg>
-                {!setup && (
-                  <div className="camera-caption">
-                    <span
-                      className={`status-dot ${v?.visible ? "" : "muted"}`}
-                    />
-                    {v?.visible ? "Body in view" : "Step into frame"}
-                    <span>{Math.round((v?.confidence ?? 0) * 100)}%</span>
-                  </div>
-                )}
+                <div className="camera-caption">Keep both hands in view.</div>
               </>
             )}
           </div>
-          {setup && v && (
-            <div className="framing-panel">
-              <strong>HEAD TO HIPS + BOTH HANDS</strong>
-              <p>Your knees and feet can stay outside the picture.</p>
-              <div
-                className="framing-checks"
-                aria-label="Camera framing checks"
-              >
-                {(
-                  [
-                    ["Whole head", v.framing.head],
-                    ["Hips", v.framing.hips],
-                    ["Both hands", v.framing.hands],
-                  ] as const
-                ).map(([label, ok]) => (
-                  <span key={label} className={ok ? "ok" : ""}>
-                    {ok ? "✓" : "○"} {label}
-                  </span>
-                ))}
-              </div>
-              <p className="framing-message" role="status">
-                {v.framing.ready ? "✓ Good framing" : v.framing.message}
-              </p>
-            </div>
-          )}
         </div>
-
         {!active && state === "welcome" && (
           <>
             <section className="hero">
@@ -360,17 +260,17 @@ export function App({
                 <em>The beat.</em>
               </h1>
               <p className="hero-copy">
-                Step into the music. Sweep, pose, and lean
-                <br className="desktop-break" /> through a rhythm game that
-                moves with you.
+                Two hands. Two sabers. Slice to the music.
+                <br className="desktop-break" /> Jump in with a few easy
+                practice cuts.
               </p>
               <button
                 className="primary large"
-                onClick={() => void c?.setup()}
+                onClick={() => void c?.play()}
                 disabled={!c}
               >
                 <Icon name="camera" />
-                Start moving
+                Play
                 <Icon name="arrow" />
               </button>
               <button
@@ -386,9 +286,7 @@ export function App({
               </button>
               <div className="requirements">
                 <Icon name="headphones" size={15} />
-                <span>
-                  Allow the camera, then step back. Setup is hands-free.
-                </span>
+                <span>Camera on. Hands in view. No calibration.</span>
               </div>
             </section>
             <div className="stage-label">
@@ -420,29 +318,31 @@ export function App({
                 <i />
               </span>
             </aside>
-            <section className="movement-strip" aria-label="Three ways to play">
+            <section className="movement-strip" aria-label="Ready to play">
               <div className="movement">
                 <span className="movement-number">01</span>
                 <div className="gesture sweep-gesture">↔</div>
                 <div>
                   <h3>Catch the rhythm</h3>
-                  <p>Sweep your arms through the arrows.</p>
+                  <p>Move your colored saber through the matching arrow.</p>
                 </div>
               </div>
               <div className="movement">
                 <span className="movement-number">02</span>
-                <div className="gesture pose-gesture">╲●╱</div>
+                <div className="gesture pose-gesture">Ⅱ</div>
                 <div>
-                  <h3>Strike a pose</h3>
-                  <p>Open up. Reach high. Own the drop.</p>
+                  <h3>Two hands. Two sabers.</h3>
+                  <p>Lime is your left hand. Lilac is your right.</p>
                 </div>
               </div>
               <div className="movement">
                 <span className="movement-number">03</span>
-                <div className="gesture lean-gesture">↶</div>
+                <div className="gesture lean-gesture">✓</div>
                 <div>
-                  <h3>Go with the flow</h3>
-                  <p>Lean into the openings.</p>
+                  <h3>Practice, then play.</h3>
+                  <p>
+                    Land three cuts per hand. The song starts automatically.
+                  </p>
                 </div>
               </div>
             </section>
@@ -457,98 +357,6 @@ export function App({
             <p className="subtle">Camera frames stay on this device.</p>
             <button className="text-button" onClick={() => c?.home()}>
               Cancel
-            </button>
-          </section>
-        )}
-        {setup && v && (
-          <section className="flow-panel calibration">
-            <span className="eyebrow">
-              HANDS-FREE SETUP{" "}
-              <span>
-                {v.step + 1} / {steps.length}
-              </span>
-            </span>
-            <div
-              className="step-progress"
-              aria-label={`Setup step ${v.step + 1} of ${steps.length}`}
-            >
-              {steps.map((_, i) => (
-                <span key={i} className={i <= v.step ? "filled" : ""} />
-              ))}
-            </div>
-            <h2 aria-live="polite">
-              {v.calibrationCaptured ? "Got it. Nice." : steps[v.step].title}
-            </h2>
-            <p className="calibration-instruction">
-              {v.calibrationCaptured
-                ? v.step === 6
-                  ? "You’re ready. Stay right there."
-                  : `Next: ${steps[v.step + 1].title}`
-                : steps[v.step].text}
-            </p>
-            <div className="calibration-demonstration">
-              <CalibrationPose step={v.step} />
-              <div
-                className={`hold-counter ${v.calibrationCaptured ? "captured" : ""}`}
-              >
-                <strong>
-                  {v.calibrationCaptured
-                    ? "✓"
-                    : !v.framing.ready
-                      ? "↔"
-                      : v.calibrationPaused
-                        ? "Ⅱ"
-                        : v.calibrationProgress > 0
-                          ? Math.max(
-                              1,
-                              Math.ceil(2 * (1 - v.calibrationProgress)),
-                            )
-                          : "2"}
-                </strong>
-                <span>
-                  {v.calibrationCaptured
-                    ? "Saved"
-                    : !v.framing.ready
-                      ? "Adjust your position"
-                      : v.calibrationPaused
-                        ? "Setup paused"
-                        : v.calibrationProgress > 0
-                          ? "Hold it…"
-                          : "Hold for 2 seconds"}
-                </span>
-              </div>
-            </div>
-            <div
-              className="hold-progress"
-              role="progressbar"
-              aria-label="Pose hold"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(v.calibrationProgress * 100)}
-            >
-              <span style={{ width: `${v.calibrationProgress * 100}%` }} />
-            </div>
-            <p className="calibration-feedback" role="status">
-              {v.calibrationPaused
-                ? "Close the menu to continue."
-                : !v.framing.ready
-                  ? v.framing.message
-                  : v.calibrationCaptured
-                    ? "Stay back — no button to press."
-                    : v.calibrationProgress > 0
-                      ? "That’s it. Stay steady. We’ll capture it for you."
-                      : steps[v.step].cue}
-            </p>
-            <p className="hands-free-note">
-              <Icon name="check" /> No clicking. Follow the picture. Each step
-              saves itself.
-            </p>
-            <p className="subtle">
-              {v.difficulty === "easy" ? "Easy" : "Normal"} · Neon Pulse ·
-              starts after setup
-            </p>
-            <button className="text-button" onClick={() => c?.home()}>
-              Cancel setup
             </button>
           </section>
         )}
@@ -588,21 +396,11 @@ export function App({
             </div>
             <p className="subtle">
               {v?.difficulty === "easy"
-                ? "Generous timing. Alternating sweeps. Room to breathe."
-                : "Quicker phrases, diagonal sweeps and two-arm hits."}
+                ? "Big targets, generous timing and alternating slices."
+                : "Quicker slices, gentle diagonals and occasional two-hand cuts."}
             </p>
-            <button
-              className="primary"
-              onClick={() => {
-                if (!c?.calibration.calibratedAt) void c?.setup();
-                else void c.play();
-              }}
-            >
-              <Icon name="play" />
-              {c?.calibration.calibratedAt
-                ? "Let’s play"
-                : "Set up camera to play"}
-              <Icon name="arrow" />
+            <button className="primary" onClick={() => void c?.play()}>
+              <Icon name="play" /> Play <Icon name="arrow" />
             </button>
             <button className="text-button" onClick={() => void c?.play(true)}>
               Preview stage & music
@@ -619,16 +417,32 @@ export function App({
             <div className="game-top">
               <div>
                 <span className="micro">
-                  {v.preview ? "STAGE PREVIEW · NO SCORING" : "NEON PULSE"}
+                  {warming
+                    ? "WARMUP · NO SCORE"
+                    : v.preview
+                      ? "STAGE PREVIEW · NO SCORING"
+                      : "NEON PULSE"}
                 </span>
-                <strong>{v.preview ? "Feel the room." : v.section}</strong>
+                <strong>
+                  {warming
+                    ? "Try your sabers"
+                    : v.preview
+                      ? "Feel the room."
+                      : v.section}
+                </strong>
               </div>
               <div className="combo">
                 <span>
-                  {v.preview ? "—" : (v.score?.combo ?? 0)}
-                  <small>×</small>
+                  {warming
+                    ? v.warmupLeft + v.warmupRight
+                    : v.preview
+                      ? "—"
+                      : (v.score?.combo ?? 0)}
+                  <small>{warming ? "/6" : "×"}</small>
                 </span>
-                <span className="micro">{v.preview ? "PREVIEW" : "COMBO"}</span>
+                <span className="micro">
+                  {warming ? "PRACTICE CUTS" : v.preview ? "PREVIEW" : "COMBO"}
+                </span>
               </div>
               <div className="game-actions">
                 <span className="micro">{v.difficulty.toUpperCase()}</span>
@@ -641,7 +455,7 @@ export function App({
                 </button>
               </div>
             </div>
-            {!v.preview && (
+            {!v.preview && !warming && (
               <div
                 className={`judgment ${v.score?.last === "Miss" ? "miss" : ""}`}
                 style={{
@@ -655,38 +469,64 @@ export function App({
             )}
             <div className="game-legend">
               <span>
-                <b className="lime">L</b> LEFT ARM
+                <b className="lime">L</b> LEFT SABER
               </span>
               <span className="hit-plane-label">YOUR HIT LINE</span>
               <span>
-                RIGHT ARM <b className="lilac">R</b>
+                RIGHT SABER <b className="lilac">R</b>
               </span>
             </div>
-            <div className="song-progress">
-              <div>
-                <span>{format(elapsed)}</span>
-                <span>
-                  NEON PULSE <i />{" "}
-                  {v.preview ? "INSTRUMENTAL DEMO" : "MOVE WITH THE MUSIC"}
-                </span>
-                <span>−{format(remaining)}</span>
+            {warming && (
+              <section className="warmup-coach" aria-label="Saber warmup">
+                <h2>3 cuts per hand.</h2>
+                <p>Swing through matching arrows. No rush.</p>
+                <div className="warmup-counts">
+                  <span className="lime">
+                    L · {v.warmupLeft}/3 {v.leftTracked ? "✓" : "○"}
+                  </span>
+                  <span className="lilac">
+                    R · {v.warmupRight}/3 {v.rightTracked ? "✓" : "○"}
+                  </span>
+                </div>
+                <p className="warmup-next" role="status">
+                  {c?.warmup.complete
+                    ? "Nice cuts. Getting ready…"
+                    : c?.warmup.target.arm === "left" && !v.leftTracked
+                      ? "Show your left hand"
+                      : c?.warmup.target.arm === "right" && !v.rightTracked
+                        ? "Show your right hand"
+                        : `${c?.warmup.target.arm === "left" ? "Lime left" : "Lilac right"} saber ${c?.warmup.target.direction?.[0]! > 0 ? "→" : "←"}`}
+                </p>
+                <small>The song starts automatically after practice.</small>
+              </section>
+            )}
+            {!warming && (
+              <div className="song-progress">
+                <div>
+                  <span>{format(elapsed)}</span>
+                  <span>
+                    NEON PULSE <i />{" "}
+                    {v.preview ? "INSTRUMENTAL DEMO" : "MOVE WITH THE MUSIC"}
+                  </span>
+                  <span>−{format(remaining)}</span>
+                </div>
+                <progress
+                  value={elapsed}
+                  max={c?.track?.duration ?? 72}
+                  aria-label="Song progress"
+                />
               </div>
-              <progress
-                value={elapsed}
-                max={c?.track?.duration ?? 72}
-                aria-label="Song progress"
-              />
-            </div>
+            )}
             {state === "countdown" && (
               <div className="countdown-overlay">
                 <span className="eyebrow">
-                  {v.preview ? "STAGE PREVIEW" : "FIND YOUR CENTER"}
+                  {v.preview ? "STAGE PREVIEW" : "SABERS READY"}
                 </span>
                 <strong>{v.count || "GO"}</strong>
                 <p>
                   {v.preview
                     ? "Music and visuals · no camera needed"
-                    : "Relax your shoulders. Here comes your beat."}
+                    : "Keep your hands in view. Here comes your beat."}
                 </p>
               </div>
             )}
@@ -772,6 +612,12 @@ export function App({
                 </div>
               ))}
             </div>
+            {!!v.score?.trackingSkipped && (
+              <p className="subtle">
+                Tracking gaps: {v.score.trackingSkipped} targets left unjudged.
+                Your combo was protected.
+              </p>
+            )}
             <p className="subtle">
               Personal best · {v.best.toLocaleString()} · {v.difficulty}
             </p>
@@ -794,15 +640,15 @@ export function App({
             <h2>
               A little
               <br />
-              setup needed.
+              help needed.
             </h2>
             <p>{graphicsError || v?.error}</p>
             <button
               className="primary"
-              onClick={() => void c?.setup()}
+              onClick={() => void c?.play()}
               disabled={!!graphicsError}
             >
-              Try setup again
+              Try Play again
               <Icon name="retry" />
             </button>
             <button className="text-button" onClick={() => c?.home()}>
@@ -954,7 +800,7 @@ export function App({
                     onChange={(e) => {
                       c.calibration.timingMs = Number(e.target.value);
                       c.emit();
-                      void c.saveCalibration();
+                      void c.saveTimingOffset();
                     }}
                   />
                 </label>
@@ -966,7 +812,8 @@ export function App({
                   <summary>Optional keyboard timing check</summary>
                   <p>
                     This can be done at your keyboard. It estimates audio
-                    timing, not camera latency. Body setup does not require it.
+                    timing, not camera latency. Play and warmup do not require
+                    it.
                   </p>
                   <div className="timing-controls">
                     <button className="secondary" onClick={() => c.timing()}>
@@ -977,21 +824,12 @@ export function App({
                     </button>
                     <button
                       className="secondary"
-                      onClick={() => void c.saveCalibration()}
+                      onClick={() => void c.saveTimingOffset()}
                     >
                       Save timing offset
                     </button>
                   </div>
                 </details>
-                <button
-                  className="secondary"
-                  onClick={() => {
-                    setSettingsOpen(false);
-                    void c.setup();
-                  }}
-                >
-                  Redo hands-free body setup
-                </button>
                 <button
                   className="text-button"
                   onClick={() => {
@@ -1008,22 +846,24 @@ export function App({
               </>
             ) : (
               <>
-                <span className="eyebrow">THREE MOVES. ENDLESS FEELING.</span>
+                <span className="eyebrow">TWO SABERS. ONE BEAT.</span>
                 <h2>Move with it.</h2>
                 <div className="help-moves">
                   <p>
-                    <b className="lime">01 / SWEEP</b> Move the indicated wrist
-                    through its arrow in the shown direction as it meets the hit
-                    line. Lime L is left; lilac R is right.
+                    <b className="lime">01 / PLAY</b> Allow the camera and move
+                    both hands into view. No calibration, full-body framing or
+                    special poses.
                   </p>
                   <p>
-                    <b className="lilac">02 / POSE</b> Match the upcoming open
-                    arms, raised V, or diagonal reach. Hold briefly around the
-                    beat.
+                    <b className="lilac">02 / PRACTICE</b> Slice three arrows
+                    with each saber. Warmup has no score or time limit, then the
+                    song starts automatically.
                   </p>
                   <p>
-                    <b>03 / LEAN</b> Gently move your torso into the indicated
-                    opening. Keep your feet planted.
+                    <b>03 / SLICE</b> Lime L follows your left wrist; lilac R
+                    follows your right. Swing through matching targets in the
+                    arrow direction near the beat. Blades stay upright; you do
+                    not need to twist your wrists.
                   </p>
                 </div>
                 <p className="subtle">

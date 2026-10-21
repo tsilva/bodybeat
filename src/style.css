@@ -1401,83 +1401,18 @@ progress::-webkit-progress-value {
   }
 }
 
-/* Calibration is read from across the room: one movement, one automatic hold. */
-.calibrating .calibration {
-  max-width: 47%;
-  padding: 35px 0 20px;
+.camera-preview,
+.in-game .camera-preview {
+  height: auto;
 }
-.calibrating .step-progress {
-  margin: 18px 0 24px;
+.camera-feed {
+  position: relative;
+  width: 100%;
 }
-.calibrating .calibration h2 {
-  font-size: clamp(32px, 3.7vw, 54px);
-  margin: 18px 0;
-}
-.calibrating .calibration-instruction {
-  font-size: 19px;
-  line-height: 1.5;
-  min-height: 58px;
-  color: #e6dfef;
-}
-.calibration-demonstration {
-  display: flex;
-  gap: 32px;
-  align-items: center;
-  margin: 14px 0;
-}
-.calibration-pose {
-  height: 150px;
-  width: 160px;
-  flex-shrink: 0;
-}
-.hold-counter {
-  display: flex;
-  flex-direction: column;
-  text-align: center;
-  gap: 6px;
-  color: var(--lime);
-}
-.hold-counter strong {
-  font-size: 72px;
-  font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.hold-counter span {
-  font-size: 16px;
-}
-.hold-progress {
-  height: 8px;
-  background: #ffffff18;
-  border-radius: 8px;
-  overflow: hidden;
-}
-.hold-progress > span {
+.camera-feed video {
   display: block;
+  width: 100%;
   height: 100%;
-  background: var(--lime);
-}
-.calibrating .calibration-feedback {
-  font-size: 17px;
-  line-height: 1.5;
-  min-height: 52px;
-  margin-top: 17px;
-  color: #d9f5bd;
-}
-.calibrating .hands-free-note {
-  font-size: 13px;
-  display: flex;
-  gap: 9px;
-  align-items: center;
-}
-.calibrating .camera-preview {
-  width: 43%;
-  height: 340px;
-  top: 160px;
-  right: 5%;
-}
-.calibrating .camera-caption {
-  font-size: 15px;
 }
 .optional-timing {
   margin: 18px 0;
@@ -1491,125 +1426,77 @@ progress::-webkit-progress-value {
 .optional-timing p {
   line-height: 1.6;
 }
-@media (max-width: 760px) {
-  .calibrating .calibration {
-    max-width: 100%;
-    padding: 25px 0 285px;
-  }
-  .calibrating .calibration h2 {
-    font-size: 36px;
-  }
-  .calibrating .calibration-instruction {
-    font-size: 18px;
-    min-height: 0;
-  }
-  .calibrating .camera-preview {
-    width: 90%;
-    height: 240px;
-    top: auto;
-    bottom: 25px;
-  }
-  .calibration-demonstration {
-    justify-content: center;
+
+.warmup-coach {
+  position: absolute;
+  top: 140px;
+  right: 4%;
+  z-index: 5;
+  width: 300px;
+  text-align: left;
+  pointer-events: none;
+  padding: 18px 22px;
+  border: 1px solid #bd9be32b;
+  border-radius: 12px;
+  background: #130f20e8;
+}
+.warmup-coach h2 {
+  font-size: 25px;
+  margin: 0 0 8px;
+  letter-spacing: -0.7px;
+}
+.warmup-coach p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #c9bfd5;
+  margin: 8px 0;
+}
+.warmup-counts {
+  display: flex;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  font-size: 15px;
+}
+.warmup-coach .warmup-next {
+  font-size: 19px;
+  color: #f4eefb;
+  font-weight: 600;
+}
+.warmup-coach small {
+  font-size: 11px;
+  color: #ac9cbb;
+}
+.in-game .camera-preview {
+  width: 155px;
+  right: 3%;
+  bottom: 32px;
+  top: auto;
+  z-index: 6;
+}
+.in-game .camera-caption {
+  font-size: 8px;
+  line-height: 1.4;
+  padding: 6px;
+}
+@media (max-width: 1050px) {
+  .in-game .camera-preview {
+    bottom: 265px;
+    width: 130px;
   }
 }
 
-/* The feed and its overlays share the camera's actual aspect ratio. */
-.camera-preview,
-.in-game .camera-preview,
-.calibrating .camera-preview {
-  height: auto;
-}
-.camera-feed {
-  position: relative;
-  width: 100%;
-}
-.camera-feed video {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.framing-guide {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  color: #f2c586;
-}
-.framing-guide rect {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 0.005;
-  stroke-dasharray: 0.025 0.018;
-}
-.framing-ready .framing-guide {
-  color: var(--lime);
-}
-.framing-ready .framing-guide rect {
-  stroke-dasharray: none;
-}
-.framing-silhouette {
-  fill: #ffffff04;
-  stroke: #ffffff36;
-  stroke-width: 0.004;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.calibrating .camera-preview {
-  top: 72px;
-  max-width: calc((100svh - 350px) * var(--camera-aspect, 1.3333));
-}
-.framing-panel {
-  padding: 18px 20px;
-  background: #171222;
-  border-top: 1px solid #ffffff18;
-}
-.framing-panel > strong {
-  color: #e6dfef;
-  font-size: 15px;
-  letter-spacing: 0.05em;
-}
-.framing-panel > p {
-  font-size: 14px;
-  line-height: 1.5;
-  color: #bcb1c9;
-  margin: 8px 0;
-}
-.framing-checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px 18px;
-  margin-top: 14px;
-  font-size: 15px;
-  color: #c0ac99;
-}
-.framing-checks .ok {
-  color: var(--lime);
-}
-.framing-panel .framing-message {
-  color: #f2c586;
-  font-size: 17px;
-  min-height: 26px;
-  margin-bottom: 0;
-}
-.framing-ready .framing-panel .framing-message {
-  color: var(--lime);
-}
-@media (max-width: 760px) {
-  .calibrating .calibration {
-    padding-bottom: 490px;
+@media (max-width: 1050px) {
+  .warmup-coach {
+    top: 115px;
+    width: 235px;
+    right: 3%;
+    padding: 14px;
   }
-  .calibrating .camera-preview {
-    top: auto;
-    bottom: 25px;
-    max-width: 410px;
-    left: 5%;
+  .warmup-coach h2 {
+    font-size: 20px;
   }
-  .framing-panel {
-    padding: 12px;
-  }
-  .framing-panel > strong {
-    font-size: 13px;
+  .warmup-coach .warmup-next {
+    font-size: 16px;
   }
 }

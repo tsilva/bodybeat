@@ -28,23 +28,25 @@ for bar in range(18):
 pcm=array.array('h',(int(math.tanh(s)*26000*min(1,i/sr/1.5,(duration-i/sr)/2)) for i,s in enumerate(samples)))
 with wave.open(str(out/'neon-pulse.wav'),'wb') as w:w.setnchannels(1);w.setsampwidth(2);w.setframerate(sr);w.writeframes(pcm.tobytes())
 fingerprint=hashlib.sha256((out/'neon-pulse.wav').read_bytes()).hexdigest()
-manifest={'schemaVersion':1,'id':'neon-pulse','title':'Neon Pulse','artist':'Bodybeat Studio · instrumental demo','version':'1.0.0','duration':duration,'bpm':120,'audio':'neon-pulse.wav','audioSha256':fingerprint,'artwork':'artwork.svg','demo':True,'maps':{'easy':'easy.json','normal':'normal.json'},'sections':[{'time':t,'name':n} for t,n in [(0,'Arrival'),(4,'Find your rhythm'),(16,'Build'),(32,'The drop'),(48,'Breathe'),(56,'One more time'),(68,'Afterglow')]]}
+manifest={'schemaVersion':1,'id':'neon-pulse','title':'Neon Pulse','artist':'Bodybeat Studio · instrumental demo','version':'2.0.0','duration':duration,'bpm':120,'audio':'neon-pulse.wav','audioSha256':fingerprint,'artwork':'artwork.svg','demo':True,'maps':{'easy':'easy.json','normal':'normal.json'},'sections':[{'time':t,'name':n} for t,n in [(0,'Arrival'),(4,'Find your rhythm'),(16,'Build'),(32,'The drop'),(48,'Breathe'),(56,'One more time'),(68,'Afterglow')]]}
 (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 for difficulty in ['easy','normal']:
     events=[]
     def event(t,mechanic,**kwargs):events.append({'id':f'{difficulty}-{len(events)+1:03}','time':t,'mechanic':mechanic,**kwargs})
+    counts={'left':0,'right':0}
     for phrase in range(8):
         start=4.5+phrase*8
-        offsets=[0,1,2,3,4,5] if difficulty=='easy' else [0,.5,1,1.5,2,2.5,3,3.5,4,4.5,5]
+        offsets=[0,1,2,3,4,5,6] if difficulty=='easy' else [i*.5 for i in range(13)]
         for i,offset in enumerate(offsets):
-            arm='left' if i%2==0 else 'right';direction=[1,0] if arm=='left' else [-1,0]
-            if difficulty=='normal' and i%4==3:direction=[direction[0],.65]
-            event(start+offset,'sweep',arm=arm,target={'x':-.48 if arm=='left' else .48,'y':.36,'radius':.25 if difficulty=='easy' else .21},direction=direction)
-            if difficulty=='normal' and i==10:event(start+offset,'sweep',arm='right',target={'x':.48,'y':.36,'radius':.21},direction=[-1,0])
-        pose=['open','v','open','diagonal'][phrase%4]
-        event(start+6,'pose',pose=pose,**({'side':'left' if phrase%2==0 else 'right'} if pose=='diagonal' else {}),target={'x':0,'y':.3,'radius':.5},duration=.12)
-        if phrase%3==1 or difficulty=='normal' and phrase%2==0:event(start+7,'lean',side='left' if phrase%2==0 else 'right',target={'x':-.35 if phrase%2==0 else .35,'y':0,'radius':.3},duration=.15)
+            arm='left' if i%2==0 else 'right'
+            inward=counts[arm]%2==0; counts[arm]+=1
+            direction=[(1 if arm=='left' else -1)*(1 if inward else -1),0]
+            if difficulty=='normal' and i%4==3:direction[1]=.4 if phrase%2==0 else -.4
+            event(start+offset,'sweep',arm=arm,target={'x':-.38 if arm=='left' else .38,'y':[.18,.28,.08][(i//2)%3] if difficulty=='easy' else [.12,.34,.22,.4][(i//2)%4],'radius':.27 if difficulty=='easy' else .23},direction=direction)
+            if difficulty=='normal' and i==12:
+                inward=counts['right']%2==0;counts['right']+=1
+                event(start+offset,'sweep',arm='right',target={'x':.38,'y':.22,'radius':.23},direction=[-1 if inward else 1,0])
     events.sort(key=lambda e:e['time'])
-    package={k:manifest[k] for k in ['schemaVersion','audioSha256']};package.update(trackId=manifest['id'],trackVersion=manifest['version'],difficulty=difficulty,events=events)
+    package={k:manifest[k] for k in ['schemaVersion','audioSha256']};package.update(trackId=manifest['id'],trackVersion=manifest['version'],difficulty=difficulty,controlMode="sabers-v1",events=events)
     (out/f'{difficulty}.json').write_text(json.dumps(package,indent=2)+'\n')
 print(f'Generated {duration}s deterministic demo, SHA-256 {fingerprint}, Easy/Normal maps.')

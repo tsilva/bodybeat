@@ -1,7 +1,7 @@
 export type SessionState =
   | "welcome"
   | "checking"
-  | "calibration"
+  | "warmup"
   | "select"
   | "countdown"
   | "playing"
@@ -11,6 +11,10 @@ export type SessionState =
   | "error";
 // Pure recovery guard: an isolated bad frame never becomes a gameplay miss.
 export class TrackingGuard {
+  lossSeconds: number;
+  constructor(lossSeconds = 0.45) {
+    this.lossSeconds = lossSeconds;
+  }
   lastGood = 0;
   stableSince: number | null = null;
   reset(now: number) {
@@ -25,7 +29,7 @@ export class TrackingGuard {
     } else this.stableSince = null;
   }
   lost(now: number) {
-    return now - this.lastGood > 0.45;
+    return now - this.lastGood > this.lossSeconds;
   }
   ready(now: number) {
     return (

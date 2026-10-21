@@ -16,6 +16,7 @@ export type InputSample = {
   time: number;
   points: Record<string, Point>;
   valid: boolean;
+  validArms?: Record<Arm, boolean>;
   confidence: number;
   torsoX: number;
 };
@@ -32,6 +33,7 @@ export type GameEvent = {
   duration?: number;
 };
 export type Beatmap = {
+  controlMode?: "sabers-v1";
   schemaVersion: 1;
   trackId: string;
   trackVersion: string;
@@ -63,6 +65,7 @@ export type Settings = {
 };
 export type Score = {
   points: number;
+  trackingSkipped: number;
   combo: number;
   maxCombo: number;
   judgments: Record<Judgment, number>;

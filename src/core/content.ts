@@ -52,6 +52,10 @@ export function validateMap(
   assert(m.audioSha256 === track.audioSha256, "audio fingerprint mismatch");
   assert(m.difficulty === difficulty, "difficulty mismatch");
   assert(Array.isArray(m.events) && m.events.length > 0, "empty events");
+  assert(
+    m.controlMode === undefined || m.controlMode === "sabers-v1",
+    "control mode",
+  );
   const ids = new Set<string>();
   let last = -1;
   for (const e of m.events) {
@@ -69,6 +73,8 @@ export function validateMap(
     );
     last = e.time;
     assert(["sweep", "pose", "lean"].includes(e.mechanic), "mechanic");
+    if (m.controlMode === "sabers-v1")
+      assert(e.mechanic === "sweep", "saber maps must contain only slices");
     assert(
       e.target &&
         finite(e.target.x) &&

@@ -57,6 +57,9 @@ function fixture() {
     gain: { gain: { value: 1 } },
     buffer: { duration: 72 },
     async unlock() {},
+    atPerformanceTime() {
+      return position;
+    },
     async load() {},
     pause() {
       return position;
@@ -127,8 +130,7 @@ test("Escape works with focused buttons, and Space taps timing instead of reacti
     f.c.onKey(key("Escape"));
     assert.equal(f.c.view.state, "paused");
     assert.equal(prevented, 1);
-    f.c.view.state = "calibration";
-    f.c.view.step = 4;
+    f.c.view.state = "welcome";
     f.c.timingBeats = [performance.now() / 1000];
     f.c.onKey(key("Space"));
     assert.equal(f.c.view.taps, 1);
@@ -237,7 +239,7 @@ test("stalled tracking stays in recovery without restarting countdown or drainin
   }
 });
 
-test("cancelling setup while audio unlock is pending never opens the camera later", async () => {
+test("cancelling Play while audio unlock is pending never opens the camera later", async () => {
   const f = fixture();
   try {
     await f.c.restore();
@@ -248,28 +250,11 @@ test("cancelling setup while audio unlock is pending never opens the camera late
     f.camera.start = async () => {
       starts++;
     };
-    const setup = f.c.setup();
+    const setup = f.c.play();
     f.c.home();
     unlock.resolve();
     await setup;
     assert.equal(starts, 0);
-    assert.equal(f.c.view.state, "welcome");
-  } finally {
-    await f.cleanup();
-  }
-});
-test("cancelling automatic calibration save cannot start a song after Home", async () => {
-  const f = fixture();
-  try {
-    await f.c.restore();
-    f.c.view.state = "calibration";
-    f.c.calibrationGuide.complete = true;
-    const write = deferred<void>();
-    f.c.dependencies.write = () => write.promise;
-    const saving = f.c.completeCalibration();
-    f.c.home();
-    write.resolve();
-    await saving;
     assert.equal(f.c.view.state, "welcome");
   } finally {
     await f.cleanup();
@@ -310,21 +295,6 @@ test("old inference packets cannot keep tracking alive while scoring rejects the
   }
 });
 
-test("completing hands-free setup automatically starts count-in with the selected personal best", async () => {
-  const f = fixture();
-  try {
-    await f.c.restore();
-    f.saved.set(`best:${f.track.id}:${f.track.version}:easy`, 12000);
-    f.c.view.state = "calibration";
-    f.c.calibrationGuide.complete = true;
-    await f.c.completeCalibration();
-    assert.equal(f.c.view.state, "countdown");
-    assert.equal(f.c.view.best, 12000);
-    assert.ok(f.c.calibration.calibratedAt);
-  } finally {
-    await f.cleanup();
-  }
-});
 test("a slow previous difficulty read cannot overwrite the current personal best", async () => {
   const f = fixture();
   try {
@@ -350,34 +320,112 @@ test("a slow previous difficulty read cannot overwrite the current personal best
   }
 });
 
-test("a stalled calibration feed clears hold progress without advancing setup", async () => {
+test("Play opens unscored warmup with fixed mapping, ignoring stored body calibration", async () => {
   const f = fixture();
   try {
+    f.saved.set("calibration", { centerX: 0.1, reach: 0.02, timingMs: -200 });
     await f.c.restore();
-    f.c.view.state = "calibration";
-    f.c.view.calibrationProgress = 0.75;
-    f.c.view.visible = true;
-    f.c.lastPacket = performance.now() - 500;
-    f.c.frame(performance.now());
-    assert.equal(f.c.view.calibrationProgress, 0);
-    assert.equal(f.c.view.visible, false);
-    assert.equal(f.c.view.step, 0);
-    assert.equal(f.c.calibrationGuide.complete, false);
+    await f.c.play();
+    assert.equal(f.c.view.state, "warmup");
+    assert.equal(f.c.calibration.centerX, 0.5);
+    assert.equal(f.c.calibration.reach, 0.45);
+    assert.equal(f.c.calibration.timingMs, 0);
+    assert.equal(f.c.view.score, null);
+    assert.equal(f.c.engine!.score.points, 0);
+    assert.equal(
+      f.saved.has(`best:${f.track.id}:${f.track.version}:easy`),
+      false,
+    );
   } finally {
     await f.cleanup();
   }
 });
-test("opening menus stops the active hold and closing them cancels optional timing", async () => {
+test("menus and warmup pause clear motion history while retaining practice progress", async () => {
   const f = fixture();
   try {
     await f.c.restore();
-    f.c.calibrationGuide.heldMs = 1200;
-    f.c.setCalibrationPaused(true);
-    assert.equal(f.c.calibrationGuide.heldMs, 0);
-    assert.equal(f.c.view.calibrationPaused, true);
+    await f.c.play();
+    f.c.warmup.counts.left = 2;
+    f.c.warmup.previous = { time: 0 } as never;
+    f.c.setMenuOpen(true);
+    assert.equal(f.c.warmup.previous, null);
     f.c.timingBeats = [1, 2];
-    f.c.setCalibrationPaused(false);
+    f.c.setMenuOpen(false);
     assert.deepEqual(f.c.timingBeats, []);
+    f.c.pause();
+    assert.equal(f.c.view.state, "paused");
+    await f.c.resume();
+    assert.equal(f.c.view.state, "warmup");
+    assert.equal(f.c.warmup.counts.left, 2);
+  } finally {
+    await f.cleanup();
+  }
+});
+test("six real controller cuts using only wrists start the scored song automatically", async () => {
+  const f = fixture(),
+    realNow = performance.now;
+  let clock = realNow.call(performance);
+  performance.now = () => clock;
+  try {
+    await f.c.restore();
+    f.saved.set(`best:${f.track.id}:${f.track.version}:easy`, 12000);
+    await f.c.play();
+    const pose = (
+      left: { x: number; y: number },
+      right: { x: number; y: number },
+    ) =>
+      f.c.pose({
+        landmarks: Object.entries({ left_wrist: left, right_wrist: right }).map(
+          ([name, p]) => ({
+            name,
+            x: 0.5 - p.x * 0.45,
+            y: 0.55 - p.y * 0.45,
+            score: 1,
+          }),
+        ),
+        timestamp: clock,
+        latency: 10,
+        tensors: 180,
+      });
+    for (let i = 0; i < 6; i++) {
+      const e = f.c.warmup.target;
+      for (const distance of [-0.4, 0.4]) {
+        clock += 100;
+        const p = { x: e.target.x + e.direction![0] * distance, y: 0.05 };
+        pose(
+          e.arm === "left" ? p : { x: -0.65, y: 0 },
+          e.arm === "right" ? p : { x: 0.65, y: 0 },
+        );
+      }
+      clock += 500;
+    }
+    assert.equal(f.c.warmup.complete, true);
+    assert.equal(f.c.engine!.score.points, 0);
+    for (let i = 0; i < 12; i++) {
+      clock += 100;
+      pose({ x: -0.5, y: 0 }, { x: 0.5, y: 0 });
+      f.c.frame(clock);
+    }
+    assert.equal(f.c.view.state, "countdown");
+    assert.equal(f.c.view.best, 12000);
+    assert.equal(f.c.view.score!.points, 0);
+  } finally {
+    performance.now = realNow;
+    await f.cleanup();
+  }
+});
+test("a stalled warmup cannot count cuts or start music", async () => {
+  const f = fixture();
+  try {
+    await f.c.restore();
+    await f.c.play();
+    f.c.warmup.counts = { left: 3, right: 3 };
+    f.c.guard.reset(performance.now() / 1000 - 2);
+    f.c.lastPacket = performance.now() - 500;
+    f.c.frame(performance.now());
+    assert.equal(f.c.view.state, "warmup");
+    assert.equal(f.c.view.leftTracked, false);
+    assert.equal(f.c.view.rightTracked, false);
   } finally {
     await f.cleanup();
   }

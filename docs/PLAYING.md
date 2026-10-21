@@ -1,0 +1,39 @@
+# Playing Bodybeat
+
+This reference describes the local slicing version. For installation, see [the README](../README.md#try-locally). The hosted demo may run an earlier version.
+
+## Play
+
+1. Press **Play** and allow the camera. The local model and music load once before practice.
+2. Move both hands where the camera can see them. Lime L follows your left wrist; lilac R follows your right. There are no head/hip/foot visibility requirements, pose holds, reach measurements or calibration screens. The model still benefits from a clear view of your upper body.
+3. Slice the matching warmup arrow in its shown direction. Land **three cuts per hand**. Practice has no score, misses, time limit or saved personal best; standing still cannot complete it.
+4. After six cuts and fresh stable tracking, the scored song starts automatically with a three-second count-in. The mapping and sensitivity remain fixed. First play defaults to Easy; choose Normal from song selection after a run.
+
+Blades stay upright and extend visibly from each wrist. Slice with your arms; no finger gesture, grip, wrist rotation or depth estimation is required. The entire visible blade is eligible to cut a target, using the same swept geometry as scoring. Both maps contain only slicing targets. Broad targets and relaxed timing make comfortable movements sufficient; speed adds no points bonus.
+
+Press **Escape** or the pause button to pause, including during practice. Practice progress survives a pause; its motion history is cleared before resuming. Song resume uses a three-second count-in. A brief wrist-tracking gap hides that blade and leaves affected targets unjudged instead of creating misses; the other hand can keep cutting. If either wrist stays unavailable for 900 ms, music pauses and combo is preserved. Both wrists must return for 800 ms, with a fresh packet within 250 ms, before an automatic count-in. Recovery rewinds at most 500 ms; resolved targets remain resolved. Hiding the tab pauses immediately.
+
+Results show accuracy, judgment counts, maximum combo, tracking-unjudged targets, personal best and retry. The slice-only package is version **2.0.0**; scores are independent of earlier pose/lean maps. Retry starts a new unscored practice with a clean run score.
+
+Settings include reduced motion, reduced effects, optional camera preview, volume, diagnostics and an **optional** timing adjustment. Timing starts at 0 ms for this mode; old body-calibration geometry and offsets are ignored. Optional keyboard timing estimates audio/keyboard timing, not camera latency. Menus support mouse/keyboard, Escape and contained focus.
+
+## Timing, recognition and scoring
+
+The decoded audio buffer is the song. Playback position comes from the `AudioContext` clock; target positions derive from `event.time - songPosition`, not accumulated animation steps. Frame timestamps survive transfer/inference and are mapped to the audio clock before applying the timing offset. Positive offset shifts movement timestamps earlier.
+
+The video-frame callback uses browser `captureTime` where exposed, otherwise `presentationTime`. Neither is universally a precise sensor exposure timestamp. The explicit fallback polls fresh video using requestAnimationFrame at at most 30 Hz; diagnostics identify it. One inference is allowed in flight: busy frames are skipped, ImageBitmaps are transferred and closed, and tensors are disposed. There is no inference queue.
+
+The fixed mirrored mapping is `x = (0.5 - cameraX) / 0.45`, `y = (0.55 - cameraY) / 0.45`. An upright blade extends 0.36 interaction units above the wrist. Only wrist confidence (≥0.35), finite in-frame coordinates and sample freshness determine control validity. Shoulders, elbows, head and hips never gate this mode. Rendering uses the same current base/tip positions as scoring; trails do not create hits.
+
+Cuts use swept blade/target-box intersection and interpolated crossing time, correct hand, direction cosine ≥0.4, ≥0.07 units of recent movement over 180 ms and a small per-sample noise floor. Stationary hands, jitter, stale packets and motion across tracking gaps cannot create hits. Simultaneous hand events are independent.
+
+Initial timing defaults (seconds; product defaults pending human tuning):
+
+| Difficulty | Perfect |   Good |    Hit |
+| ---------- | ------: | -----: | -----: |
+| Easy       |  ±0.160 | ±0.260 | ±0.380 |
+| Normal     |  ±0.120 | ±0.210 | ±0.320 |
+
+Miss finalization waits for the outer hit window plus 350 ms of input-delivery grace. Samples older than 350 ms are rejected. If a wrist was unavailable during a target's judgment window and no valid cut arrived, that target is left unjudged; it earns no points, does not reduce combo and is excluded from accuracy. A tracking interruption cannot turn into deferred misses when fresh input returns.
+
+Perfect/Good/Hit award 1000/700/400 base points. Combo multiplies points by 1×, 2×, 3× and then caps at 4×, advancing every ten successful events. Miss resets combo; it never ends the song. Accuracy is `(Perfect + 0.7×Good + 0.4×Hit) / judged events`, displayed as a percentage. Judged events include misses and exclude tracking-unjudged targets. Feedback is brief and uses quiet procedural audio so it complements the music.

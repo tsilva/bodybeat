@@ -6,10 +6,13 @@ import type {
   Settings,
   Track,
 } from "../core/types.ts";
-import { DEFAULT_CALIBRATION, DEFAULT_SETTINGS } from "../core/types.ts";
-import { assessFraming, EMPTY_FRAMING, type Framing } from "../core/framing.ts";
-import { CalibrationGuide } from "../core/calibration.ts";
-import { estimateGeometry, normalize } from "../core/input.ts";
+import { DEFAULT_SETTINGS } from "../core/types.ts";
+import {
+  SABER_MAPPING,
+  SaberWarmup,
+  saberInput,
+  wristTracked,
+} from "../core/sabers.ts";
 import { GameEngine, MAX_SAMPLE_AGE } from "../core/engine.ts";
 import { TrackingGuard, type SessionState } from "../core/session.ts";
 import { loadPackage, validateTrack } from "../core/content.ts";
@@ -53,14 +56,12 @@ export type View = {
   state: SessionState;
   status: string;
   error: string;
-  step: number;
+  warmupLeft: number;
+  warmupRight: number;
+  leftTracked: boolean;
+  rightTracked: boolean;
   confidence: number;
   visible: boolean;
-  leftVerified: boolean;
-  rightVerified: boolean;
-  leanLeft: number;
-  leanRight: number;
-  frames: number;
   count: number;
   position: number;
   score: Score | null;
@@ -72,10 +73,6 @@ export type View = {
   section: string;
   taps: number;
   timingSpread: number;
-  calibrationProgress: number;
-  calibrationCaptured: boolean;
-  calibrationPaused: boolean;
-  framing: Framing;
   notice: string;
   benchmark: string;
   metrics: {
@@ -103,14 +100,12 @@ export class SessionController {
     state: "welcome",
     status: "",
     error: "",
-    step: 0,
     confidence: 0,
+    warmupLeft: 0,
+    warmupRight: 0,
+    leftTracked: false,
+    rightTracked: false,
     visible: false,
-    leftVerified: false,
-    rightVerified: false,
-    leanLeft: 0,
-    leanRight: 0,
-    frames: 0,
     count: 3,
     position: 0,
     score: null,
@@ -122,10 +117,6 @@ export class SessionController {
     section: "Arrival",
     taps: 0,
     timingSpread: 0,
-    calibrationProgress: 0,
-    calibrationCaptured: false,
-    calibrationPaused: false,
-    framing: { ...EMPTY_FRAMING },
     notice: "",
     benchmark: "",
     metrics: {
@@ -142,16 +133,18 @@ export class SessionController {
     },
   };
   settings = { ...DEFAULT_SETTINGS };
-  calibration = { ...DEFAULT_CALIBRATION };
+  calibration = { ...SABER_MAPPING };
   camera: CameraPort;
   audio: AudioTransport | null = null;
   stage: StagePort;
   engine: GameEngine | null = null;
   track: Track | null = null;
-  guard = new TrackingGuard();
+  guard = new TrackingGuard(0.9);
   frames: Landmark[][] = [];
-  calibrationGuide = new CalibrationGuide();
-  calibrationSaving = false;
+  warmup = new SaberWarmup();
+  practiceOrigin = 0;
+  pausedWarmup = false;
+  menuOpen = false;
   sample: InputSample | null = null;
   latencies: number[] = [];
   poseTimes: number[] = [];
@@ -169,13 +162,17 @@ export class SessionController {
   probe: Worker | null = null;
   probeTimer: ReturnType<typeof setTimeout> | null = null;
   onVisibility = () => {
-    if (document.hidden && ["playing", "countdown"].includes(this.view.state))
+    if (
+      document.hidden &&
+      ["warmup", "playing", "countdown"].includes(this.view.state)
+    )
       this.pause("Tab hidden — music and judgments paused.");
   };
   onKey = (e: KeyboardEvent) => {
     if (e.code === "Escape") {
       e.preventDefault();
-      if (["playing", "countdown"].includes(this.view.state)) this.pause();
+      if (["warmup", "playing", "countdown"].includes(this.view.state))
+        this.pause();
       else if (this.view.state === "paused") void this.resume();
     }
     if (
@@ -215,9 +212,9 @@ export class SessionController {
     void this.restore();
   }
   async restore() {
-    const [settings, calibration, track] = await Promise.all([
+    const [settings, timing, track] = await Promise.all([
       (this.dependencies.read ?? readLocal)("settings", this.settings),
-      (this.dependencies.read ?? readLocal)("calibration", this.calibration),
+      (this.dependencies.read ?? readLocal)("timing:sabers-v1", 0),
       fetch("/content/neon-pulse/manifest.json")
         .then((r) => r.json())
         .then(validateTrack)
@@ -225,20 +222,10 @@ export class SessionController {
     ]);
     if (this.disposed) return;
     this.settings = { ...DEFAULT_SETTINGS, ...settings };
-    this.calibration = { ...DEFAULT_CALIBRATION, ...calibration };
-    if (
-      ![
-        this.calibration.centerX,
-        this.calibration.centerY,
-        this.calibration.reach,
-        this.calibration.shoulderWidth,
-        this.calibration.lean,
-        this.calibration.timingMs,
-      ].every(Number.isFinite) ||
-      this.calibration.reach <= 0 ||
-      this.calibration.lean <= 0
-    )
-      this.calibration = { ...DEFAULT_CALIBRATION };
+    this.calibration = {
+      ...SABER_MAPPING,
+      timingMs: Number.isFinite(timing) && Math.abs(timing) <= 200 ? timing : 0,
+    };
     this.stage.settings = this.settings;
     if (track) this.track = track;
     this.emit();
@@ -277,54 +264,6 @@ export class SessionController {
     }
     return this.audio;
   }
-  async setup() {
-    const op = ++this.operation;
-    this.probe?.terminate();
-    this.probe = null;
-    if (this.probeTimer) clearTimeout(this.probeTimer);
-    this.latencies = [];
-    this.poseTimes = [];
-    this.view.benchmark = "";
-    this.camera.stop();
-    this.engine?.pause();
-    this.audio?.pause();
-    if (this.timingTimer) clearTimeout(this.timingTimer);
-    this.timingBeats = [];
-    this.view.notice = "";
-    this.view.preview = false;
-    this.frames = [];
-    this.sample = null;
-    this.calibrationGuide = new CalibrationGuide();
-    this.calibrationSaving = false;
-    this.set({
-      state: "checking",
-      status: "Checking WebGPU, camera and local MoveNet model…",
-      error: "",
-    });
-    try {
-      await this.getAudio().unlock();
-      if (op !== this.operation || this.disposed) return;
-      await this.camera.start();
-      if (op !== this.operation || this.disposed) return;
-      this.guard.reset(performance.now() / 1000);
-      this.set({
-        state: "calibration",
-        step: 0,
-        frames: 0,
-        visible: false,
-        calibrationProgress: 0,
-        calibrationCaptured: false,
-        calibrationPaused: false,
-        framing: { ...EMPTY_FRAMING },
-        leftVerified: false,
-        rightVerified: false,
-        leanLeft: 0,
-        leanRight: 0,
-      });
-    } catch (e) {
-      if (op === this.operation) this.fail(e);
-    }
-  }
   fail(error: unknown) {
     if (this.disposed) return;
     this.operation++;
@@ -343,21 +282,34 @@ export class SessionController {
     if (this.latencies.length > 240) this.latencies.shift();
     this.poseTimes.push(now);
     this.poseTimes = this.poseTimes.filter((t) => now - t < 2000);
-    const songTime = this.audio?.atPerformanceTime(packet.timestamp) ?? 0;
-    this.sample = normalize(
+    const songTime =
+      this.view.state === "warmup"
+        ? packet.timestamp / 1000 - this.practiceOrigin
+        : (this.audio?.atPerformanceTime(packet.timestamp) ?? 0);
+    this.sample = saberInput(
       packet.landmarks,
-      this.calibration,
-      songTime - this.calibration.timingMs / 1000,
+      songTime -
+        (this.view.state === "warmup" ? 0 : this.calibration.timingMs / 1000),
     );
-    const valid =
-      this.sample.valid &&
+    const fresh =
       now - packet.timestamp <= MAX_SAMPLE_AGE * 1000 &&
+      packet.timestamp <= now + 100 &&
       (this.view.state !== "playing" ||
         (this.audio?.position ?? 0) - this.sample.time <= MAX_SAMPLE_AGE);
-    this.sample.valid = valid;
-    this.guard.update(valid, now / 1000);
+    if (!fresh) {
+      this.sample.valid = false;
+      this.sample.validArms = { left: false, right: false };
+    }
+    this.guard.update(
+      fresh &&
+        wristTracked(this.sample, "left") &&
+        wristTracked(this.sample, "right"),
+      now / 1000,
+    );
     this.view.confidence = this.sample.confidence;
-    this.view.visible = valid;
+    this.view.visible = this.sample.valid;
+    this.view.leftTracked = wristTracked(this.sample, "left");
+    this.view.rightTracked = wristTracked(this.sample, "right");
     Object.assign(this.view.metrics, {
       backend: this.camera.backend,
       age: now - packet.timestamp,
@@ -365,104 +317,59 @@ export class SessionController {
       timestampBasis: this.camera.timestampBasis,
       fallback: this.camera.fallback,
     });
-    if (valid) {
-      this.stage.input(this.sample);
+    this.frames = [packet.landmarks];
+    this.stage.input(this.sample);
+    if (this.view.state === "warmup" && !this.menuOpen && !document.hidden) {
+      const cut = this.warmup.input(this.sample);
+      if (cut) {
+        this.stage.hit(cut, now / 1000 - this.practiceOrigin);
+        this.audio?.effect("sweep");
+        this.view.warmupLeft = this.warmup.counts.left;
+        this.view.warmupRight = this.warmup.counts.right;
+        this.practiceTarget();
+      }
     }
-    if (this.view.state === "calibration") this.calibrate(packet, now);
-
     if (this.view.state === "playing" && !this.view.preview)
       this.engine?.input(this.sample, this.audio?.position ?? 0);
   }
-  setCalibrationPaused(paused: boolean) {
-    this.view.calibrationPaused = paused;
-    if (paused) this.calibrationGuide.resetHold();
-    else {
+  setMenuOpen(open: boolean) {
+    this.menuOpen = open;
+    this.warmup.resetMotion();
+    if (!open) {
       if (this.timingTimer) clearTimeout(this.timingTimer);
       this.timingBeats = [];
     }
-    this.emit();
   }
-  calibrate(packet: PosePacket, now: number) {
-    if (this.calibrationSaving || !this.sample) return;
-    const guide = this.calibrationGuide;
-    const aspect = this.video.videoWidth / this.video.videoHeight || 4 / 3;
-    const capture = guide.update(
-      this.sample,
-      packet.landmarks,
-      this.calibration,
-      now,
-      this.view.calibrationPaused || document.hidden,
-      aspect,
-    );
-    // Keep the mirrored preview live, even when tracking is too weak to capture.
-    this.frames = [packet.landmarks];
-    const framing = assessFraming(packet.landmarks, guide.step, aspect);
-    this.view.framing =
-      framing.ready && !this.sample.valid
-        ? { ...EMPTY_FRAMING, message: "Waiting for a fresh camera picture…" }
-        : framing;
-    if (capture) {
-      if (capture.step === 0)
-        this.calibration = estimateGeometry(capture.frames, this.calibration);
-      if (capture.step === 1) {
-        this.calibration.reach = Math.max(
-          this.calibration.shoulderWidth,
-          percentile(
-            capture.frames.map((f) => {
-              const p = Object.fromEntries(f.map((p) => [p.name, p]));
-              return Math.abs(p.left_wrist.x - p.right_wrist.x) / 2;
-            }),
-            0.5,
-          ),
-        );
-      }
-      if (capture.step === 2) this.view.leanLeft = Math.abs(this.sample.torsoX);
-      if (capture.step === 3) {
-        this.view.leanRight = this.sample.torsoX;
-        this.calibration.lean = Math.min(
-          0.35,
-          Math.max(
-            0.06,
-            Math.min(this.view.leanLeft, this.view.leanRight) * 0.65,
-          ),
-        );
-      }
-      if (capture.step === 4) this.view.leftVerified = true;
-      if (capture.step === 5) this.view.rightVerified = true;
-      this.audio?.effect("tick");
-    }
-    Object.assign(this.view, {
-      step: Math.min(6, guide.step),
-      calibrationProgress: guide.progress,
-      calibrationCaptured: guide.captured,
-      frames: guide.frames.length,
+  practiceTarget() {
+    if (this.engine)
+      this.stage.load({
+        ...this.engine.map,
+        events: this.warmup.complete ? [] : [this.warmup.target],
+      });
+  }
+  beginWarmup() {
+    this.warmup = new SaberWarmup();
+    this.practiceOrigin = performance.now() / 1000;
+    this.pausedWarmup = false;
+    this.practiceTarget();
+    this.set({
+      state: "warmup",
+      score: null,
+      position: 0,
+      warmupLeft: 0,
+      warmupRight: 0,
+      status: "Slice three targets with each saber. No score, no rush.",
     });
-    if (guide.complete) void this.completeCalibration();
   }
-  async completeCalibration() {
-    if (
-      this.view.state !== "calibration" ||
-      !this.calibrationGuide.complete ||
-      this.calibrationSaving
-    )
-      return;
-    this.calibrationSaving = true;
-    const op = this.operation;
-    this.calibration.calibratedAt = new Date().toISOString();
-    await this.saveCalibration();
-    if (op !== this.operation || this.disposed) return;
-    // Audio was unlocked by Start moving; no second trip to the keyboard is needed.
-    await this.play();
-  }
-  async saveCalibration() {
+  async saveTimingOffset() {
     try {
       await (this.dependencies.write ?? writeLocal)(
-        "calibration",
-        this.calibration,
+        "timing:sabers-v1",
+        this.calibration.timingMs,
       );
     } catch {
       this.set({
-        notice: "Calibration could not be saved. It will last for this visit.",
+        notice: "Timing could not be saved. It will last for this visit.",
       });
     }
   }
@@ -547,18 +454,26 @@ export class SessionController {
   }
   async play(preview = false) {
     const op = ++this.operation;
+    this.audio?.pause();
+    this.engine?.pause();
+    if (preview) this.camera.stop();
+    this.view.benchmark = "";
+    this.sample = null;
+    this.warmup.resetMotion();
     if (this.timingTimer) clearTimeout(this.timingTimer);
     this.timingBeats = [];
     this.view.notice = "";
     this.set({
       state: "checking",
+      error: "",
       preview,
       status: preview
         ? "Preparing stage preview…"
-        : "Loading your track and choreography…",
+        : "Preparing your sabers, camera and music…",
     });
     try {
       await this.getAudio().unlock();
+      if (op !== this.operation || this.disposed) return;
       const pkg = await (this.dependencies.content ?? loadPackage)(
         this.view.difficulty,
       );
@@ -568,7 +483,9 @@ export class SessionController {
         throw new Error("Decoded audio duration does not match the manifest.");
       if (op !== this.operation || this.disposed) return;
       if (!preview && !this.camera.active) {
-        this.set({ status: "Restarting camera and warming MoveNet…" });
+        this.set({
+          status: "Allow the camera, then move both hands into view…",
+        });
         await this.camera.start();
         if (op !== this.operation || this.disposed) return;
       }
@@ -589,12 +506,14 @@ export class SessionController {
       if (op !== this.operation || this.disposed) return;
       this.guard.reset(performance.now() / 1000);
       this.resumeOffset = 0;
-      this.countdown();
+      if (preview) this.countdown();
+      else this.beginWarmup();
     } catch (e) {
       if (op === this.operation) this.fail(e);
     }
   }
   countdown() {
+    this.pausedWarmup = false;
     this.countStart = performance.now();
     this.audio!.start(this.resumeOffset, 3);
     this.engine?.pause();
@@ -606,7 +525,9 @@ export class SessionController {
     });
   }
   pause(reason = "Take a breath. Your place is saved.") {
-    if (!["playing", "countdown"].includes(this.view.state)) return;
+    if (!["warmup", "playing", "countdown"].includes(this.view.state)) return;
+    this.pausedWarmup = this.view.state === "warmup";
+    this.warmup.resetMotion();
     this.resumeOffset = this.audio?.pause() ?? 0;
     this.engine?.pause();
     this.set({ state: "paused", status: reason });
@@ -615,10 +536,17 @@ export class SessionController {
     const op = this.operation;
     await this.getAudio().unlock();
     if (op !== this.operation || this.disposed) return;
+    if (this.pausedWarmup) {
+      this.pausedWarmup = false;
+      this.warmup.resetMotion();
+      this.set({ state: "warmup" });
+      return;
+    }
     if (!this.view.preview && !this.guard.ready(performance.now() / 1000)) {
       this.set({
         state: "recovering",
-        status: "Step back into frame. Hold steady for a moment.",
+        status:
+          "Bring both hands into the camera picture. Your place is saved.",
       });
       return;
     }
@@ -632,7 +560,7 @@ export class SessionController {
       this.set({
         state: "select",
         preview: false,
-        notice: "Stage preview complete. Set up your camera to play and score.",
+        notice: "Preview complete. Press Play to try your sabers.",
       });
       return;
     }
@@ -665,6 +593,8 @@ export class SessionController {
   }
   home() {
     this.stage.reset();
+    this.warmup.resetMotion();
+    this.pausedWarmup = false;
     this.operation++;
     this.probe?.terminate();
     this.probe = null;
@@ -680,18 +610,21 @@ export class SessionController {
     if (this.disposed) return;
     const state = this.view.state,
       position = this.audio?.position ?? 0;
-    if (
-      state === "calibration" &&
-      (document.hidden || perf - this.lastPacket > 250)
-    ) {
-      this.calibrationGuide.resetHold();
-      this.view.calibrationProgress = 0;
-      this.view.visible = false;
-      this.view.confidence = 0;
-      this.view.framing = {
-        ...EMPTY_FRAMING,
-        message: "Waiting for a fresh camera picture…",
-      };
+    if (state === "warmup") {
+      if (document.hidden || perf - this.lastPacket > 250) {
+        this.warmup.resetMotion();
+        this.view.leftTracked = false;
+        this.view.rightTracked = false;
+      }
+      if (
+        this.warmup.complete &&
+        this.guard.ready(perf / 1000) &&
+        !this.menuOpen &&
+        !document.hidden
+      ) {
+        this.stage.load(this.engine!.map);
+        this.countdown();
+      }
     }
     if (state === "countdown") {
       const remaining = 3 - (perf - this.countStart) / 1000;
@@ -701,7 +634,7 @@ export class SessionController {
         this.engine?.pause();
         this.set({
           state: "recovering",
-          status: "Keep your shoulders, wrists and hips visible.",
+          status: "Bring both hands back into the camera picture.",
         });
       } else if (remaining <= 0) {
         this.engine?.resume();
@@ -710,6 +643,10 @@ export class SessionController {
     }
     if (state === "playing") {
       const fresh = perf - this.lastPacket < 250 && !!this.sample?.valid;
+      const tracked = {
+        left: fresh && !!this.sample && wristTracked(this.sample, "left"),
+        right: fresh && !!this.sample && wristTracked(this.sample, "right"),
+      };
       if (!this.view.preview && this.guard.lost(perf / 1000)) {
         this.audio!.pause();
         this.resumeOffset = Math.max(0, position - 0.5);
@@ -717,10 +654,10 @@ export class SessionController {
         this.engine?.pause();
         this.set({
           state: "recovering",
-          status: "Tracking paused. Step back into frame; your combo is safe.",
+          status: "Hands out of view. Bring them back; your combo is safe.",
         });
       } else {
-        if (!this.view.preview) this.engine?.tick(position, fresh);
+        if (!this.view.preview) this.engine?.tick(position, tracked);
         this.view.position = position;
         this.view.score = this.engine ? { ...this.engine.score } : null;
         this.view.section =
@@ -738,12 +675,20 @@ export class SessionController {
       !document.hidden
     )
       this.countdown();
+    const practice =
+      this.view.state === "warmup" ||
+      (this.view.state === "paused" && this.pausedWarmup);
     this.stage.render(
-      ["playing", "countdown", "paused", "recovering"].includes(this.view.state)
-        ? position
-        : perf / 1000,
-      this.view.preview ? null : this.engine,
-      ["playing", "countdown"].includes(this.view.state),
+      practice
+        ? perf / 1000 - this.practiceOrigin
+        : ["playing", "countdown", "paused", "recovering"].includes(
+              this.view.state,
+            )
+          ? position
+          : perf / 1000,
+      practice || this.view.preview ? null : this.engine,
+      ["warmup", "playing", "countdown"].includes(this.view.state),
+      practice,
     );
     if (perf - this.lastUI >= 125) {
       this.lastUI = perf;

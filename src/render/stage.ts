@@ -5,6 +5,7 @@ import type {
   InputSample,
   Settings,
 } from "../core/types.ts";
+import { SABER_LENGTH, saberTip, wristTracked } from "../core/sabers.ts";
 import type { GameEngine } from "../core/engine.ts";
 const LIME = 0xc8ff7a,
   PINK = 0xdf9aff;
@@ -17,7 +18,8 @@ export class StageRenderer {
   targets = new Map<string, THREE.Group>();
   map: Beatmap | null = null;
   skeleton: THREE.LineSegments;
-  wrists: THREE.Mesh[] = [];
+  sabers: THREE.Group[] = [];
+  lastInput = [0, 0];
   trails: THREE.Line[] = [];
   history: THREE.Vector3[][] = [[], []];
   settings: Settings;
@@ -170,14 +172,45 @@ export class StageRenderer {
       }),
     );
     this.scene.add(this.skeleton);
+    this.skeleton.visible = false;
     for (let i = 0; i < 2; i++) {
-      const wrist = new THREE.Mesh(
-        new THREE.SphereGeometry(0.09, 12, 8),
-        new THREE.MeshBasicMaterial({ color: i ? PINK : LIME }),
+      const saber = new THREE.Group(),
+        color = i ? PINK : LIME;
+      const length = SABER_LENGTH * 2.2;
+      const glow = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.065, length, 12),
+        new THREE.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity: 0.5,
+          depthWrite: false,
+          depthTest: false,
+        }),
       );
-      wrist.visible = false;
-      this.scene.add(wrist);
-      this.wrists.push(wrist);
+      glow.position.y = length / 2;
+      const core = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.028, 0.028, length, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfaffef, depthTest: false }),
+      );
+      core.position.y = length / 2;
+      const hilt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.065, 0.25, 12),
+        new THREE.MeshStandardMaterial({
+          color: 0x4d475b,
+          metalness: 0.85,
+          roughness: 0.3,
+        }),
+      );
+      hilt.position.y = -0.125;
+      const guard = new THREE.Mesh(
+        new THREE.BoxGeometry(0.19, 0.045, 0.12),
+        new THREE.MeshBasicMaterial({ color }),
+      );
+      saber.add(glow, core, hilt, guard);
+      saber.children.forEach((part) => (part.renderOrder = 10));
+      saber.visible = false;
+      this.scene.add(saber);
+      this.sabers.push(saber);
       const trail = new THREE.Line(
         new THREE.BufferGeometry(),
         new THREE.LineBasicMaterial({
@@ -225,7 +258,8 @@ export class StageRenderer {
       this.disposeObject(fx.object);
     }
     this.feedback = [];
-    this.wrists.forEach((w) => (w.visible = false));
+    this.sabers.forEach((w) => (w.visible = false));
+    this.lastInput = [0, 0];
     this.history = [[], []];
     this.trails.forEach((t) => {
       t.geometry.dispose();
@@ -282,16 +316,21 @@ export class StageRenderer {
     );
   }
   input(sample: InputSample) {
-    if (!sample.valid) return;
-    this.drawSkeleton(sample.points);
-    ["left", "right"].forEach((side, i) => {
+    (["left", "right"] as const).forEach((side, i) => {
       const p = sample.points[`${side}_wrist`];
-      if (!p) return;
-      const position = this.point(p.x, p.y);
-      this.wrists[i].visible = true;
-      this.wrists[i].position.lerp(position, 0.72);
-      const history = this.history[i];
-      history.push(position);
+      const valid = !!p && wristTracked(sample, side);
+      this.sabers[i].visible = valid;
+      this.trails[i].visible = valid;
+      if (!valid) {
+        this.history[i] = [];
+        return;
+      }
+      this.lastInput[i] = performance.now();
+      // Use the scoring position directly: the visible blade and hit geometry agree.
+      this.sabers[i].position.copy(this.point(p.x, p.y));
+      const tip = saberTip(p),
+        history = this.history[i];
+      history.push(this.point(tip.x, tip.y));
       if (history.length > 8) history.shift();
       this.trails[i].geometry.dispose();
       this.trails[i].geometry = new THREE.BufferGeometry().setFromPoints(
@@ -326,7 +365,11 @@ export class StageRenderer {
     const color = e.arm === "left" ? LIME : e.arm === "right" ? PINK : 0xe5d3fa;
     if (e.mechanic === "sweep") {
       const frame = new THREE.Mesh(
-        new THREE.BoxGeometry(1.05, 1.05, 0.16),
+        new THREE.BoxGeometry(
+          e.target.radius * 5.3,
+          e.target.radius * 4.4,
+          0.16,
+        ),
         new THREE.MeshStandardMaterial({
           color,
           emissive: color,
@@ -335,14 +378,15 @@ export class StageRenderer {
           roughness: 0.3,
         }),
       );
-      frame.rotation.z = Math.PI / 4;
       group.add(frame);
       const inner = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.76, 0.76),
+        new THREE.PlaneGeometry(
+          e.target.radius * 5.3 - 0.12,
+          e.target.radius * 4.4 - 0.12,
+        ),
         new THREE.MeshBasicMaterial({ color: 0x1b192a }),
       );
       inner.position.z = 0.09;
-      inner.rotation.z = Math.PI / 4;
       group.add(inner);
       const arrow = new THREE.Mesh(
         new THREE.PlaneGeometry(0.68, 0.68),
@@ -450,13 +494,25 @@ export class StageRenderer {
       direction: e.direction ?? [1, 0],
     });
   }
-  render(now: number, engine: GameEngine | null, active: boolean) {
+  render(
+    now: number,
+    engine: GameEngine | null,
+    active: boolean,
+    practice = false,
+  ) {
     const perf = performance.now();
     if (this.lastFrame) {
       this.frameTimes.push(perf - this.lastFrame);
       if (this.frameTimes.length > 240) this.frameTimes.shift();
     }
     this.lastFrame = perf;
+    this.sabers.forEach((s, i) => {
+      if (perf - this.lastInput[i] > 250) {
+        s.visible = false;
+        this.trails[i].visible = false;
+        this.history[i] = [];
+      }
+    });
     const pulse = this.settings.reducedEffects
       ? 0
       : Math.max(0, 1 - (now - this.hitTime) * 4);
@@ -468,7 +524,7 @@ export class StageRenderer {
       0.14 + pulse * 0.2;
     if (this.map)
       for (const e of this.map.events) {
-        const dt = e.time - now;
+        const dt = practice ? 0 : e.time - now;
         let target = this.targets.get(e.id);
         if (dt > 3.8 || dt < -0.8 || engine?.resolved.has(e.id)) {
           if (target) target.visible = false;

@@ -2,8 +2,9 @@
   "schemaVersion": 1,
   "audioSha256": "755bf1e4580f52284047d84c8a63d0b76cc0f26c874d5725b3805656f1bc96c4",
   "trackId": "neon-pulse",
-  "trackVersion": "1.0.0",
+  "trackVersion": "2.0.0",
   "difficulty": "easy",
+  "controlMode": "sabers-v1",
   "events": [
     {
       "id": "easy-001",
@@ -11,9 +12,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -26,9 +27,9 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -41,12 +42,12 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.28,
+        "radius": 0.27
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
@@ -56,12 +57,12 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.28,
+        "radius": 0.27
       },
       "direction": [
-        -1,
+        1,
         0
       ]
     },
@@ -71,9 +72,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.08,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -86,9 +87,9 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.08,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -98,14 +99,17 @@
     {
       "id": "easy-007",
       "time": 10.5,
-      "mechanic": "pose",
-      "pose": "open",
+      "mechanic": "sweep",
+      "arm": "left",
       "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
-      "duration": 0.12
+      "direction": [
+        -1,
+        0
+      ]
     },
     {
       "id": "easy-008",
@@ -113,9 +117,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -128,12 +132,12 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
-        -1,
+        1,
         0
       ]
     },
@@ -143,12 +147,12 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.28,
+        "radius": 0.27
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
@@ -158,9 +162,9 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.28,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -173,9 +177,9 @@
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.08,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -188,48 +192,9 @@
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
-      },
-      "direction": [
-        -1,
-        0
-      ]
-    },
-    {
-      "id": "easy-014",
-      "time": 18.5,
-      "mechanic": "pose",
-      "pose": "v",
-      "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
-      },
-      "duration": 0.12
-    },
-    {
-      "id": "easy-015",
-      "time": 19.5,
-      "mechanic": "lean",
-      "side": "right",
-      "target": {
-        "x": 0.35,
-        "y": 0,
-        "radius": 0.3
-      },
-      "duration": 0.15
-    },
-    {
-      "id": "easy-016",
-      "time": 20.5,
-      "mechanic": "sweep",
-      "arm": "left",
-      "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.08,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -237,14 +202,59 @@
       ]
     },
     {
-      "id": "easy-017",
+      "id": "easy-014",
+      "time": 18.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
+      },
+      "direction": [
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "easy-015",
+      "time": 20.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
+      },
+      "direction": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "easy-016",
       "time": 21.5,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.18,
+        "radius": 0.27
+      },
+      "direction": [
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "easy-017",
+      "time": 22.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.28,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -253,13 +263,13 @@
     },
     {
       "id": "easy-018",
-      "time": 22.5,
+      "time": 23.5,
       "mechanic": "sweep",
-      "arm": "left",
+      "arm": "right",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.28,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -268,28 +278,13 @@
     },
     {
       "id": "easy-019",
-      "time": 23.5,
-      "mechanic": "sweep",
-      "arm": "right",
-      "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
-      },
-      "direction": [
-        -1,
-        0
-      ]
-    },
-    {
-      "id": "easy-020",
       "time": 24.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.08,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -297,14 +292,29 @@
       ]
     },
     {
-      "id": "easy-021",
+      "id": "easy-020",
       "time": 25.5,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.08,
+        "radius": 0.27
+      },
+      "direction": [
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "easy-021",
+      "time": 26.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -313,25 +323,28 @@
     },
     {
       "id": "easy-022",
-      "time": 26.5,
-      "mechanic": "pose",
-      "pose": "open",
-      "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
-      },
-      "duration": 0.12
-    },
-    {
-      "id": "easy-023",
       "time": 28.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
+      },
+      "direction": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "easy-023",
+      "time": 29.5,
+      "mechanic": "sweep",
+      "arm": "right",
+      "target": {
+        "x": 0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -340,13 +353,13 @@
     },
     {
       "id": "easy-024",
-      "time": 29.5,
+      "time": 30.5,
       "mechanic": "sweep",
-      "arm": "right",
+      "arm": "left",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.28,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -355,28 +368,13 @@
     },
     {
       "id": "easy-025",
-      "time": 30.5,
-      "mechanic": "sweep",
-      "arm": "left",
-      "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
-      },
-      "direction": [
-        1,
-        0
-      ]
-    },
-    {
-      "id": "easy-026",
       "time": 31.5,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.28,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -384,14 +382,29 @@
       ]
     },
     {
-      "id": "easy-027",
+      "id": "easy-026",
       "time": 32.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.08,
+        "radius": 0.27
+      },
+      "direction": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "easy-027",
+      "time": 33.5,
+      "mechanic": "sweep",
+      "arm": "right",
+      "target": {
+        "x": 0.38,
+        "y": 0.08,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -400,13 +413,13 @@
     },
     {
       "id": "easy-028",
-      "time": 33.5,
+      "time": 34.5,
       "mechanic": "sweep",
-      "arm": "right",
+      "arm": "left",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -415,26 +428,13 @@
     },
     {
       "id": "easy-029",
-      "time": 34.5,
-      "mechanic": "pose",
-      "pose": "diagonal",
-      "side": "right",
-      "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
-      },
-      "duration": 0.12
-    },
-    {
-      "id": "easy-030",
       "time": 36.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -442,14 +442,29 @@
       ]
     },
     {
-      "id": "easy-031",
+      "id": "easy-030",
       "time": 37.5,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.18,
+        "radius": 0.27
+      },
+      "direction": [
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "easy-031",
+      "time": 38.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.28,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -458,13 +473,13 @@
     },
     {
       "id": "easy-032",
-      "time": 38.5,
+      "time": 39.5,
       "mechanic": "sweep",
-      "arm": "left",
+      "arm": "right",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.28,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -473,28 +488,13 @@
     },
     {
       "id": "easy-033",
-      "time": 39.5,
-      "mechanic": "sweep",
-      "arm": "right",
-      "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
-      },
-      "direction": [
-        -1,
-        0
-      ]
-    },
-    {
-      "id": "easy-034",
       "time": 40.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.08,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -502,14 +502,29 @@
       ]
     },
     {
-      "id": "easy-035",
+      "id": "easy-034",
       "time": 41.5,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.08,
+        "radius": 0.27
+      },
+      "direction": [
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "easy-035",
+      "time": 42.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -518,37 +533,13 @@
     },
     {
       "id": "easy-036",
-      "time": 42.5,
-      "mechanic": "pose",
-      "pose": "open",
-      "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
-      },
-      "duration": 0.12
-    },
-    {
-      "id": "easy-037",
-      "time": 43.5,
-      "mechanic": "lean",
-      "side": "left",
-      "target": {
-        "x": -0.35,
-        "y": 0,
-        "radius": 0.3
-      },
-      "duration": 0.15
-    },
-    {
-      "id": "easy-038",
       "time": 44.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -556,14 +547,44 @@
       ]
     },
     {
-      "id": "easy-039",
+      "id": "easy-037",
       "time": 45.5,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.18,
+        "radius": 0.27
+      },
+      "direction": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "easy-038",
+      "time": 46.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.28,
+        "radius": 0.27
+      },
+      "direction": [
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "easy-039",
+      "time": 47.5,
+      "mechanic": "sweep",
+      "arm": "right",
+      "target": {
+        "x": 0.38,
+        "y": 0.28,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -572,13 +593,13 @@
     },
     {
       "id": "easy-040",
-      "time": 46.5,
+      "time": 48.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.08,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -587,70 +608,43 @@
     },
     {
       "id": "easy-041",
-      "time": 47.5,
+      "time": 49.5,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.08,
+        "radius": 0.27
       },
       "direction": [
-        -1,
+        1,
         0
       ]
     },
     {
       "id": "easy-042",
-      "time": 48.5,
+      "time": 50.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
-        1,
+        -1,
         0
       ]
     },
     {
       "id": "easy-043",
-      "time": 49.5,
-      "mechanic": "sweep",
-      "arm": "right",
-      "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
-      },
-      "direction": [
-        -1,
-        0
-      ]
-    },
-    {
-      "id": "easy-044",
-      "time": 50.5,
-      "mechanic": "pose",
-      "pose": "v",
-      "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
-      },
-      "duration": 0.12
-    },
-    {
-      "id": "easy-045",
       "time": 52.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -658,14 +652,14 @@
       ]
     },
     {
-      "id": "easy-046",
+      "id": "easy-044",
       "time": 53.5,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -673,14 +667,44 @@
       ]
     },
     {
-      "id": "easy-047",
+      "id": "easy-045",
       "time": 54.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.28,
+        "radius": 0.27
+      },
+      "direction": [
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "easy-046",
+      "time": 55.5,
+      "mechanic": "sweep",
+      "arm": "right",
+      "target": {
+        "x": 0.38,
+        "y": 0.28,
+        "radius": 0.27
+      },
+      "direction": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "easy-047",
+      "time": 56.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.08,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -689,13 +713,13 @@
     },
     {
       "id": "easy-048",
-      "time": 55.5,
+      "time": 57.5,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.08,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -704,28 +728,13 @@
     },
     {
       "id": "easy-049",
-      "time": 56.5,
+      "time": 58.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
-      },
-      "direction": [
-        1,
-        0
-      ]
-    },
-    {
-      "id": "easy-050",
-      "time": 57.5,
-      "mechanic": "sweep",
-      "arm": "right",
-      "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -733,26 +742,14 @@
       ]
     },
     {
-      "id": "easy-051",
-      "time": 58.5,
-      "mechanic": "pose",
-      "pose": "open",
-      "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
-      },
-      "duration": 0.12
-    },
-    {
-      "id": "easy-052",
+      "id": "easy-050",
       "time": 60.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -760,14 +757,44 @@
       ]
     },
     {
-      "id": "easy-053",
+      "id": "easy-051",
       "time": 61.5,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.18,
+        "radius": 0.27
+      },
+      "direction": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "easy-052",
+      "time": 62.5,
+      "mechanic": "sweep",
+      "arm": "left",
+      "target": {
+        "x": -0.38,
+        "y": 0.28,
+        "radius": 0.27
+      },
+      "direction": [
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "easy-053",
+      "time": 63.5,
+      "mechanic": "sweep",
+      "arm": "right",
+      "target": {
+        "x": 0.38,
+        "y": 0.28,
+        "radius": 0.27
       },
       "direction": [
         -1,
@@ -776,13 +803,13 @@
     },
     {
       "id": "easy-054",
-      "time": 62.5,
+      "time": 64.5,
       "mechanic": "sweep",
       "arm": "left",
       "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.08,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -791,28 +818,13 @@
     },
     {
       "id": "easy-055",
-      "time": 63.5,
+      "time": 65.5,
       "mechanic": "sweep",
       "arm": "right",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
-      },
-      "direction": [
-        -1,
-        0
-      ]
-    },
-    {
-      "id": "easy-056",
-      "time": 64.5,
-      "mechanic": "sweep",
-      "arm": "left",
-      "target": {
-        "x": -0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": 0.38,
+        "y": 0.08,
+        "radius": 0.27
       },
       "direction": [
         1,
@@ -820,44 +832,19 @@
       ]
     },
     {
-      "id": "easy-057",
-      "time": 65.5,
+      "id": "easy-056",
+      "time": 66.5,
       "mechanic": "sweep",
-      "arm": "right",
+      "arm": "left",
       "target": {
-        "x": 0.48,
-        "y": 0.36,
-        "radius": 0.25
+        "x": -0.38,
+        "y": 0.18,
+        "radius": 0.27
       },
       "direction": [
         -1,
         0
       ]
-    },
-    {
-      "id": "easy-058",
-      "time": 66.5,
-      "mechanic": "pose",
-      "pose": "diagonal",
-      "side": "right",
-      "target": {
-        "x": 0,
-        "y": 0.3,
-        "radius": 0.5
-      },
-      "duration": 0.12
-    },
-    {
-      "id": "easy-059",
-      "time": 67.5,
-      "mechanic": "lean",
-      "side": "right",
-      "target": {
-        "x": 0.35,
-        "y": 0,
-        "radius": 0.3
-      },
-      "duration": 0.15
     }
   ]
 }

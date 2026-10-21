@@ -1,4 +1,5 @@
 import type {
+  Arm,
   Beatmap,
   Calibration,
   GameEvent,
@@ -6,6 +7,7 @@ import type {
   Judgment,
   Score,
 } from "./types.ts";
+import { saberCrossing, wristTracked, recentHandSamples } from "./sabers.ts";
 import { leanMatches, poseMatches, sweepCrossing } from "./input.ts";
 export const MAX_SAMPLE_AGE = 0.35;
 export const WINDOWS = {
@@ -16,13 +18,15 @@ export const POINTS = { Perfect: 1000, Good: 700, Hit: 400, Miss: 0 };
 export class GameEngine {
   map: Beatmap;
   calibration: Calibration;
-  resolved = new Map<string, Judgment>();
+  resolved = new Map<string, Judgment | "Untracked">();
+  uncertain = new Set<string>();
   previous: InputSample | null = null;
   recent: InputSample[] = [];
   holds = new Map<string, { start: number; last: number }>();
   paused = true;
   score: Score = {
     points: 0,
+    trackingSkipped: 0,
     combo: 0,
     maxCombo: 0,
     judgments: { Perfect: 0, Good: 0, Hit: 0, Miss: 0 },
@@ -36,7 +40,11 @@ export class GameEngine {
     this.calibration = calibration;
   }
   get windows() {
-    return WINDOWS[this.map.difficulty];
+    return this.map.controlMode === "sabers-v1"
+      ? this.map.difficulty === "easy"
+        ? { perfect: 0.16, good: 0.26, hit: 0.38, poseHold: 0.12 }
+        : { perfect: 0.12, good: 0.21, hit: 0.32, poseHold: 0.12 }
+      : WINDOWS[this.map.difficulty];
   }
   pause() {
     this.paused = true;
@@ -74,6 +82,23 @@ export class GameEngine {
     }
     this.onHit?.(e, j);
   }
+  noteTracking(now: number, tracked: Record<Arm, boolean>) {
+    if (this.map.controlMode !== "sabers-v1") return;
+    for (const e of this.map.events)
+      if (
+        e.arm &&
+        !tracked[e.arm] &&
+        !this.resolved.has(e.id) &&
+        now >= e.time - this.windows.hit &&
+        now <= e.time + this.windows.hit + MAX_SAMPLE_AGE
+      )
+        this.uncertain.add(e.id);
+  }
+  skipUntracked(e: GameEvent) {
+    if (this.resolved.has(e.id)) return;
+    this.resolved.set(e.id, "Untracked");
+    this.score.trackingSkipped++;
+  }
   input(s: InputSample, now: number) {
     if (
       this.paused ||
@@ -82,6 +107,10 @@ export class GameEngine {
       (this.previous && s.time <= this.previous.time)
     )
       return;
+    this.noteTracking(s.time, {
+      left: wristTracked(s, "left"),
+      right: wristTracked(s, "right"),
+    });
     if (!s.valid) {
       this.previous = null;
       this.recent = [];
@@ -95,16 +124,24 @@ export class GameEngine {
       if (this.resolved.has(e.id) || Math.abs(e.time - s.time) > w.hit + 0.18)
         continue;
       if (e.mechanic === "sweep") {
+        if (this.map.controlMode === "sabers-v1" && !wristTracked(s, e.arm!))
+          continue;
         const wrist = s.points[`${e.arm}_wrist`];
         const meaningful =
           !!wrist &&
-          this.recent.some((p) => {
+          recentHandSamples(this.recent, e.arm!).some((p) => {
             const q = p.points[`${e.arm}_wrist`];
-            return q && Math.hypot(wrist.x - q.x, wrist.y - q.y) >= 0.07;
+            return (
+              q &&
+              wristTracked(p, e.arm!) &&
+              Math.hypot(wrist.x - q.x, wrist.y - q.y) >= 0.07
+            );
           });
         const hit =
           this.previous && meaningful
-            ? sweepCrossing(this.previous, s, e, 0.008)
+            ? this.map.controlMode === "sabers-v1"
+              ? saberCrossing(this.previous, s, e)
+              : sweepCrossing(this.previous, s, e, 0.008)
             : null;
         if (hit !== null && Math.abs(hit - e.time) <= w.hit)
           this.judge(e, Math.abs(hit - e.time), now);
@@ -133,20 +170,31 @@ export class GameEngine {
     }
     this.previous = s;
   }
-  tick(now: number, trackingStable = true) {
+  tick(now: number, trackingStable: boolean | Record<Arm, boolean> = true) {
     if (this.paused) return;
-    if (trackingStable)
-      for (const e of this.map.events)
-        if (
-          !this.resolved.has(e.id) &&
-          now > e.time + this.windows.hit + MAX_SAMPLE_AGE
-        )
-          this.commit(e, "Miss", now);
+    const tracked =
+      typeof trackingStable === "boolean"
+        ? { left: trackingStable, right: trackingStable }
+        : trackingStable;
+    this.noteTracking(now, tracked);
+    for (const e of this.map.events) {
+      if (
+        this.resolved.has(e.id) ||
+        now <= e.time + this.windows.hit + MAX_SAMPLE_AGE
+      )
+        continue;
+      if (this.uncertain.has(e.id)) this.skipUntracked(e);
+      else if (e.arm ? tracked[e.arm] : tracked.left && tracked.right)
+        this.commit(e, "Miss", now);
+    }
   }
   finish(now: number) {
     if (this.paused) return;
     for (const e of this.map.events)
-      if (!this.resolved.has(e.id)) this.commit(e, "Miss", now);
+      if (!this.resolved.has(e.id)) {
+        if (this.uncertain.has(e.id)) this.skipUntracked(e);
+        else this.commit(e, "Miss", now);
+      }
     this.score.completed = true;
     this.pause();
   }

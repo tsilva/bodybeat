@@ -21,8 +21,8 @@ test("both complete maps bind to the delivered 72-second audio", () => {
       d,
     );
     assert.ok(m.events.length > 50);
-    assert.ok(m.events.some((e) => e.mechanic === "pose"));
-    assert.ok(m.events.some((e) => e.mechanic === "lean"));
+    assert.equal(m.controlMode, "sabers-v1");
+    assert.ok(m.events.every((e) => e.mechanic === "sweep"));
     assert.ok(m.events.at(-1)!.time < 72);
   }
 });
