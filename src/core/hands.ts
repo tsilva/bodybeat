@@ -1,6 +1,9 @@
-import type { Arm, Landmark, Point } from "./types.ts";
+import type { Arm, HandPose, Landmark, Point } from "./types.ts";
+import { finiteHand, handShape } from "./articulation.ts";
 export type HandPacket = {
   hands: { x: number; y: number; z?: number }[][];
+  worldHands?: { x: number; y: number; z: number }[][];
+  aspect?: number;
   handedness: { categoryName: string; score: number }[][];
 };
 type Track = {
@@ -38,7 +41,18 @@ export class HandFusion {
           y: palm.reduce((n, p) => n + p.y, 0) / 5,
           score: 1,
           source: "hand" as const,
+          hand: undefined as HandPose | undefined,
         };
+        if (finiteHand(hand as HandPose["image"])) {
+          const pose: HandPose = {
+            image: hand as HandPose["image"],
+            world: finiteHand(result.worldHands?.[i])
+              ? result.worldHands![i]
+              : undefined,
+            aspect: result.aspect ?? 4 / 3,
+          };
+          if (handShape(pose)) point.hand = pose;
+        }
         const span = Math.hypot(hand[0].x - hand[9].x, hand[0].y - hand[9].y);
         return inside(point) ? [{ point, category, span }] : [];
       })
@@ -97,7 +111,7 @@ export class HandFusion {
           : 1;
       candidates = [candidates[best]];
     }
-    const assigned: Partial<Record<Arm, Point>> = {};
+    const assigned: Partial<Record<Arm, Point & { hand?: HandPose }>> = {};
     if (candidates.length === 2) {
       const straight =
         cost(0, "left") + cost(1, "right") <=
@@ -132,6 +146,7 @@ export class HandFusion {
         body.find((p) => p.name === `${arm}_wrist`) ?? { x: 0, y: 0, score: 0 };
       output.push({
         ...point,
+        hand: assigned[arm]?.hand,
         name: `${arm}_wrist`,
         source: assigned[arm] ? "hand" : "pose",
       });

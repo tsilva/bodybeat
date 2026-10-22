@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { SessionController } from "./services/session.ts";
+import { HAND_BONES } from "./core/articulation.ts";
 import type { View } from "./services/session.ts";
 import "./style.css";
 function practiceDirection(direction?: [number, number]) {
@@ -243,13 +244,35 @@ export function App({
                     .at(-1)
                     ?.filter((p) => p.name.endsWith("wrist") && p.score >= 0.35)
                     .map((p) => (
-                      <circle
+                      <g
                         key={p.name}
-                        cx={1 - p.x}
-                        cy={p.y}
-                        r=".02"
                         fill={p.name.startsWith("left") ? "#ff526a" : "#63a4ff"}
-                      />
+                        stroke={
+                          p.name.startsWith("left") ? "#ff526a" : "#63a4ff"
+                        }
+                      >
+                        {p.hand &&
+                          HAND_BONES.map(([a, b]) => (
+                            <line
+                              key={`${a}-${b}`}
+                              x1={1 - p.hand!.image[a].x}
+                              y1={p.hand!.image[a].y}
+                              x2={1 - p.hand!.image[b].x}
+                              y2={p.hand!.image[b].y}
+                              strokeWidth=".003"
+                            />
+                          ))}
+                        {p.hand?.image.map((j, i) => (
+                          <circle
+                            key={i}
+                            cx={1 - j.x}
+                            cy={j.y}
+                            r=".005"
+                            stroke="none"
+                          />
+                        ))}
+                        <circle cx={1 - p.x} cy={p.y} r=".012" stroke="none" />
+                      </g>
                     ))}
                 </svg>
                 <div className="camera-caption">
@@ -493,7 +516,7 @@ export function App({
                 aria-label={
                   v.preview
                     ? "Left demo saber"
-                    : `Left hand ${v.leftTracked ? "tracked" : "out of view"}`
+                    : `Left hand ${!v.leftTracked ? "out of view" : v.leftArticulated ? "fingers tracked" : "position only"}`
                 }
               >
                 <b className="saber-left">L</b>
@@ -503,7 +526,9 @@ export function App({
                     {v.preview
                       ? "DEMO"
                       : v.leftTracked
-                        ? "TRACKED"
+                        ? v.leftArticulated
+                          ? "FINGERS TRACKED"
+                          : "POSITION ONLY"
                         : "OUT OF VIEW"}
                   </small>
                 </span>
@@ -514,7 +539,7 @@ export function App({
                 aria-label={
                   v.preview
                     ? "Right demo saber"
-                    : `Right hand ${v.rightTracked ? "tracked" : "out of view"}`
+                    : `Right hand ${!v.rightTracked ? "out of view" : v.rightArticulated ? "fingers tracked" : "position only"}`
                 }
               >
                 <span>
@@ -523,7 +548,9 @@ export function App({
                     {v.preview
                       ? "DEMO"
                       : v.rightTracked
-                        ? "TRACKED"
+                        ? v.rightArticulated
+                          ? "FINGERS TRACKED"
+                          : "POSITION ONLY"
                         : "OUT OF VIEW"}
                   </small>
                 </span>
@@ -534,7 +561,8 @@ export function App({
               <section className="warmup-coach" aria-label="Saber warmup">
                 <h2>3 cuts per hand.</h2>
                 <p>
-                  Your gloves follow your hands. Swing through matching arrows.
+                  Open, curl and turn your hands to see your tracking. Then
+                  slice the arrows.
                 </p>
                 <div className="warmup-counts">
                   <span className="saber-left">

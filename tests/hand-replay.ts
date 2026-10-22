@@ -14,6 +14,8 @@ type Row = {
   time: number;
   hands: HandLandmarkerResult["landmarks"];
   handedness: HandLandmarkerResult["handedness"];
+  worldHands: HandLandmarkerResult["worldLandmarks"];
+  aspect: number;
   latency: number;
 };
 let rows: Row[] = [];
@@ -132,6 +134,8 @@ el<HTMLButtonElement>("run").onclick = async () => {
         time: frame.time,
         hands: result.hands,
         handedness: result.handedness,
+        worldHands: result.worldHands,
+        aspect: result.aspect,
         latency: result.latency,
       };
       rows.push(row);
@@ -168,9 +172,11 @@ el<HTMLButtonElement>("run").onclick = async () => {
         time: r.time,
         fused: r.fused.filter((p) => p.name.endsWith("wrist")),
         latency: r.latency,
+        aspect: r.aspect,
         hands: r.hands.map((h, i) => ({
           wrist: h[0],
           landmarks: h,
+          world: r.worldHands[i],
           category: r.handedness[i][0],
         })),
       })),

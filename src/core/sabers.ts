@@ -8,6 +8,7 @@ import type {
   Point,
 } from "./types.ts";
 import { segmentCrossing } from "./input.ts";
+import { handShape } from "./articulation.ts";
 
 export const SABER_LENGTH = 0.36;
 export const PLAY_SCALE = 2.5;
@@ -27,13 +28,14 @@ export function wristTracked(s: InputSample, arm: Arm) {
   return s.validArms?.[arm] ?? s.valid;
 }
 export function sameHandSource(
-  a: Pick<InputSample, "points">,
-  b: Pick<InputSample, "points">,
+  a: Pick<InputSample, "points" | "hands">,
+  b: Pick<InputSample, "points" | "hands">,
   arm: Arm,
 ) {
   return (
     (a.points[`${arm}_wrist`]?.source ?? "pose") ===
-    (b.points[`${arm}_wrist`]?.source ?? "pose")
+      (b.points[`${arm}_wrist`]?.source ?? "pose") &&
+    !!a.hands?.[arm] === !!b.hands?.[arm]
   );
 }
 export function recentHandSamples(samples: InputSample[], arm: Arm) {
@@ -77,6 +79,17 @@ export function saberInput(
     );
   };
   const validArms = { left: tracked("left"), right: tracked("right") };
+  const hands: InputSample["hands"] = {};
+  for (const arm of ["left", "right"] as const) {
+    const wrist = raw.find((p) => p.name === `${arm}_wrist`);
+    if (
+      validArms[arm] &&
+      wrist?.source === "hand" &&
+      wrist.hand &&
+      handShape(wrist.hand)
+    )
+      hands[arm] = wrist.hand;
+  }
   const saberTips: Partial<Record<Arm, Point>> = {};
   for (const arm of ["left", "right"] as const) {
     const wrist = points[`${arm}_wrist`];
@@ -86,15 +99,24 @@ export function saberInput(
     const continuous =
       previous &&
       wristTracked(previous, arm) &&
-      sameHandSource(previous, { points }, arm) &&
+      sameHandSource(previous, { points, hands }, arm) &&
       dt > 0 &&
       dt <= 0.18;
     const prior = continuous ? previous.points[`${arm}_wrist`] : null;
-    // Arm direction is a visual estimate, not measured wrist rotation. Missing
-    // elbows never invalidate a hand: wrist travel gives a trailing blade instead.
+    // A grip crosses the palm from little-finger MCP toward index MCP. Project
+    // that axis into the scoring plane; forearm/motion remain optional fallbacks.
     let dx = arm === "left" ? -0.28 : 0.28;
     let dy = 1;
-    if (
+    const hand = hands[arm];
+    const axis = hand && {
+      x: hand.image[17].x - hand.image[5].x,
+      y: hand.image[17].y - hand.image[5].y,
+    };
+    const handDirection = axis && Math.hypot(axis.x, axis.y) >= 0.015;
+    if (handDirection) {
+      dx = axis.x;
+      dy = axis.y;
+    } else if (
       elbow?.score >= 0.5 &&
       Number.isFinite(elbow.x) &&
       Number.isFinite(elbow.y) &&
@@ -108,7 +130,7 @@ export function saberInput(
     }
     let angle = Math.atan2(dx, dy);
     const oldTip = continuous ? previous.saberTips?.[arm] : null;
-    if (oldTip && prior) {
+    if (oldTip && prior && !handDirection) {
       const oldAngle = Math.atan2(oldTip.x - prior.x, oldTip.y - prior.y);
       const delta = Math.atan2(
         Math.sin(angle - oldAngle),
@@ -127,6 +149,7 @@ export function saberInput(
     points,
     validArms,
     saberTips,
+    hands,
     valid: validArms.left || validArms.right,
     confidence: Math.min(
       points.left_wrist?.score ?? 0,

@@ -1,97 +1,149 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import type { Arm } from "../core/types.ts";
+import type { Arm, HandPose } from "../core/types.ts";
+import { HAND_BONES, handShape } from "../core/articulation.ts";
 import { saberColor } from "./blocks.ts";
 
-/** A fixed glove gripping the hilt. This is a tracking avatar, not finger inference. */
-export function createSaberGrip(arm: Arm) {
-  const grip = new THREE.Group();
-  grip.name = `${arm}-saber-hand`;
-  // Thumb faces inward; the other hand is an actual mirror of the same grip.
-  grip.scale.x = arm === "left" ? 1 : -1;
-  const glove = new THREE.MeshStandardMaterial({
-    color: 0xd9e2ee,
-    roughness: 0.68,
-    metalness: 0.08,
-    envMapIntensity: 0.65,
-  });
-  const joint = new THREE.MeshStandardMaterial({
-    color: 0x192332,
-    roughness: 0.82,
-    metalness: 0.12,
-  });
-  const armor = new THREE.MeshStandardMaterial({
-    color: 0x68778b,
-    roughness: 0.34,
-    metalness: 0.55,
-    envMapIntensity: 0.9,
-  });
-  const accent = new THREE.MeshStandardMaterial({
-    color: saberColor(arm),
-    emissive: saberColor(arm),
-    emissiveIntensity: 0.45,
-    roughness: 0.45,
-    metalness: 0.25,
-  });
-  const box = (
-    size: [number, number, number],
-    position: [number, number, number],
-    radius: number,
-    material: THREE.MeshStandardMaterial,
-  ) => {
-    const part = new THREE.Mesh(
-      new RoundedBoxGeometry(...size, 2, radius),
-      material,
-    );
-    part.position.set(...position);
-    grip.add(part);
-    return part;
-  };
-  // The palm sits outside the handle, with four separated fingers curling over it.
-  box([0.15, 0.2, 0.11], [-0.09, -0.135, -0.005], 0.035, joint);
-  box([0.125, 0.17, 0.055], [-0.105, -0.13, 0.065], 0.025, glove);
-  const segment = (from: THREE.Vector3, to: THREE.Vector3, radius: number) => {
-    const delta = to.clone().sub(from);
-    const mesh = new THREE.Mesh(
-      new THREE.CapsuleGeometry(radius, delta.length(), 3, 8),
+/** The model's current joints deform the glove; missing poses never use a held grip. */
+export class SaberHand extends THREE.Group {
+  joints: THREE.InstancedMesh;
+  bones: THREE.InstancedMesh;
+  palm: THREE.Mesh;
+  cuff = new THREE.Group();
+  private points = Array.from({ length: 21 }, () => new THREE.Vector3());
+  private dummy = new THREE.Object3D();
+  private inverse = new THREE.Quaternion();
+  private x = new THREE.Vector3();
+  private y = new THREE.Vector3();
+  private z = new THREE.Vector3();
+  private delta = new THREE.Vector3();
+  private boneUp = new THREE.Vector3(0, 1, 0);
+  private basis = new THREE.Matrix4();
+  constructor(arm: Arm) {
+    super();
+    this.name = `${arm}-saber-hand`;
+    this.position.y = -0.125;
+    this.visible = false;
+    const glove = new THREE.MeshStandardMaterial({
+      color: 0xc9d8e8,
+      roughness: 0.62,
+      metalness: 0.08,
+      envMapIntensity: 0.65,
+    });
+    this.joints = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(1, 8, 6),
       glove,
+      21,
     );
-    mesh.position.copy(from).add(to).multiplyScalar(0.5);
-    mesh.quaternion.setFromUnitVectors(
-      new THREE.Vector3(0, 1, 0),
-      delta.normalize(),
+    this.bones = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(1, 1, 1, 8),
+      glove,
+      HAND_BONES.length,
     );
-    grip.add(mesh);
-    return mesh;
-  };
-  for (let i = 0; i < 4; i++) {
-    const y = -0.055 - i * 0.047;
-    segment(
-      new THREE.Vector3(-0.09, y, 0.075),
-      new THREE.Vector3(0.025, y, 0.085),
-      0.021,
+    for (const mesh of [this.joints, this.bones]) {
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.frustumCulled = false;
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(new Float32Array(36), 3).setUsage(
+        THREE.DynamicDrawUsage,
+      ),
     );
-    segment(
-      new THREE.Vector3(0.025, y, 0.085),
-      new THREE.Vector3(0.064, y, 0.017),
-      0.02,
+    const indices: number[] = [];
+    for (let i = 1; i < 5; i++) indices.push(0, i, i + 1, 6, i + 7, i + 6);
+    for (let i = 0; i < 6; i++) {
+      const j = (i + 1) % 6;
+      indices.push(i, i + 6, j, j, i + 6, j + 6);
+    }
+    geometry.setIndex(indices);
+    this.palm = new THREE.Mesh(
+      geometry,
+      new THREE.MeshStandardMaterial({
+        color: 0x93a7bd,
+        roughness: 0.58,
+        metalness: 0.15,
+        side: THREE.DoubleSide,
+      }),
     );
-    box([0.035, 0.029, 0.012], [-0.09, y, 0.101], 0.007, armor);
+    this.palm.frustumCulled = false;
+    const wrist = new THREE.Mesh(
+      new RoundedBoxGeometry(0.13, 0.055, 0.085, 2, 0.012),
+      new THREE.MeshStandardMaterial({
+        color: 0x32465d,
+        roughness: 0.42,
+        metalness: 0.55,
+      }),
+    );
+    const accent = new THREE.Mesh(
+      new RoundedBoxGeometry(0.135, 0.014, 0.09, 2, 0.005),
+      new THREE.MeshStandardMaterial({
+        color: saberColor(arm),
+        emissive: saberColor(arm),
+        emissiveIntensity: 0.45,
+        roughness: 0.45,
+      }),
+    );
+    this.cuff.add(wrist, accent);
+    this.add(this.bones, this.joints, this.palm, this.cuff);
+    this.traverse((part) => (part.renderOrder = 10));
   }
-  // Opposing thumb crosses the index finger to close the grip visibly.
-  segment(
-    new THREE.Vector3(-0.14, -0.03, 0.075),
-    new THREE.Vector3(-0.06, -0.067, 0.125),
-    0.028,
-  );
-  segment(
-    new THREE.Vector3(-0.06, -0.067, 0.125),
-    new THREE.Vector3(0.012, -0.1, 0.112),
-    0.025,
-  );
-  box([0.125, 0.09, 0.11], [-0.1, -0.27, 0.005], 0.02, joint);
-  box([0.15, 0.055, 0.14], [-0.1, -0.29, 0.005], 0.014, armor);
-  box([0.12, 0.014, 0.012], [-0.1, -0.29, 0.081], 0.004, accent);
-  grip.traverse((part) => (part.renderOrder = 10));
-  return grip;
+  updatePose(pose: HandPose | undefined, saberRotation: THREE.Quaternion) {
+    const shape = pose && handShape(pose);
+    this.visible = !!shape;
+    if (!shape) return;
+    this.inverse.copy(saberRotation).invert();
+    for (let i = 0; i < 21; i++) {
+      const p = shape[i];
+      // Cancel the saber transform so palm tilt and roll remain measured 3D motion.
+      this.points[i].set(p.x, p.y, p.z).applyQuaternion(this.inverse);
+      this.dummy.position.copy(this.points[i]);
+      this.dummy.quaternion.identity();
+      this.dummy.scale.setScalar(i === 0 ? 0.026 : 0.019);
+      this.dummy.updateMatrix();
+      this.joints.setMatrixAt(i, this.dummy.matrix);
+    }
+    HAND_BONES.forEach(([a, b], i) => {
+      this.delta.subVectors(this.points[b], this.points[a]);
+      const length = this.delta.length();
+      this.dummy.position
+        .copy(this.points[a])
+        .add(this.points[b])
+        .multiplyScalar(0.5);
+      this.dummy.quaternion.setFromUnitVectors(
+        this.boneUp,
+        this.delta.normalize(),
+      );
+      this.dummy.scale.set(0.016, length, 0.016);
+      this.dummy.updateMatrix();
+      this.bones.setMatrixAt(i, this.dummy.matrix);
+    });
+    this.joints.instanceMatrix.needsUpdate = true;
+    this.bones.instanceMatrix.needsUpdate = true;
+    this.y.subVectors(this.points[9], this.points[0]).normalize();
+    this.x.subVectors(this.points[5], this.points[17]);
+    this.x.addScaledVector(this.y, -this.x.dot(this.y)).normalize();
+    this.z.crossVectors(this.x, this.y).normalize();
+    this.basis.makeBasis(this.x, this.y, this.z);
+    this.cuff.quaternion.setFromRotationMatrix(this.basis);
+    this.cuff.position.copy(this.points[0]).addScaledVector(this.y, -0.028);
+    const positions = this.palm.geometry.getAttribute(
+      "position",
+    ) as THREE.BufferAttribute;
+    [0, 1, 5, 9, 13, 17].forEach((joint, i) => {
+      const p = this.points[joint];
+      for (const face of [-1, 1]) {
+        const index = i + (face < 0 ? 6 : 0);
+        positions.setXYZ(
+          index,
+          p.x + this.z.x * face * 0.018,
+          p.y + this.z.y * face * 0.018,
+          p.z + this.z.z * face * 0.018,
+        );
+      }
+    });
+    positions.needsUpdate = true;
+    this.palm.geometry.computeVertexNormals();
+  }
 }

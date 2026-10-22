@@ -7,7 +7,13 @@ export type Point = {
   score: number;
   source?: "hand" | "pose";
 };
-export type Landmark = Point & { name: string };
+export type HandJoint = { x: number; y: number; z: number };
+export type HandPose = {
+  image: HandJoint[];
+  world?: HandJoint[];
+  aspect: number;
+};
+export type Landmark = Point & { name: string; hand?: HandPose };
 export type Calibration = {
   centerX: number;
   centerY: number;
@@ -23,6 +29,7 @@ export type InputSample = {
   valid: boolean;
   validArms?: Record<Arm, boolean>;
   saberTips?: Partial<Record<Arm, Point>>;
+  hands?: Partial<Record<Arm, HandPose>>;
   confidence: number;
   torsoX: number;
 };

@@ -30,6 +30,26 @@
         style="display: flex; flex-wrap: wrap; gap: 8px"
       ></div>
       <output id="fixture-state" data-testid="fixture-state"></output>
+      <details>
+        <summary>Local recorded hand poses</summary>
+        <label>Local hand recording path<input id="recording-path" /></label>
+        <label
+          >Candidate trace file<input
+            id="recording-trace"
+            value="final-candidate.json"
+        /></label>
+        <button id="recording-load">Replay recorded hands</button>
+        <label
+          >Recorded hand time<input
+            id="recording-time"
+            type="number"
+            value="5"
+            step="0.033"
+            min="0"
+        /></label>
+        <button id="recording-inspect">Inspect recorded hand pose</button>
+        <output id="recording-status"></output>
+      </details>
     </div>
     <div id="root"></div>
     <script type="module" src="/tests/browser.tsx"></script>

@@ -3,6 +3,8 @@ import { App } from "../src/App.tsx";
 import { SessionController, type CameraPort } from "../src/services/session.ts";
 import { SABER_LENGTH } from "../src/core/sabers.ts";
 import type { Landmark } from "../src/core/types.ts";
+import { HandFusion } from "../src/core/hands.ts";
+import { syntheticHand } from "./hand-pose.ts";
 if (!import.meta.env.DEV)
   throw new Error("This fixture is for local development only.");
 let controller: SessionController;
@@ -20,6 +22,9 @@ class SyntheticCamera implements CameraPort {
   deny = false;
   practiceId = "";
   practiceStart = 0;
+  recorded: { time: number; landmarks: Landmark[] }[] = [];
+  recordStart = 0;
+  recordTime: number | null = null;
   async start() {
     if (this.deny) {
       this.deny = false;
@@ -118,6 +123,30 @@ class SyntheticCamera implements CameraPort {
           ? 0
           : 1,
     }));
+    if (this.mode === "articulated") {
+      for (const arm of ["left", "right"] as const) {
+        const wrist = landmarks.find((p) => p.name === `${arm}_wrist`)!;
+        wrist.source = "hand";
+        wrist.hand = syntheticHand(arm, performance.now() / 1000);
+      }
+    }
+    if (this.mode === "recorded" && this.recorded.length) {
+      const duration = this.recorded.at(-1)!.time;
+      const time =
+        this.recordTime ??
+        ((performance.now() - this.recordStart) / 1000) % duration;
+      const frame =
+        this.recorded.findLast((f) => f.time <= time) ?? this.recorded[0];
+      this.onPose?.({
+        landmarks: frame.landmarks,
+        timestamp: performance.now(),
+        latency: 0,
+        tensors: 0,
+      });
+      document.getElementById("recording-status")!.textContent =
+        `RECORDED INPUT · ${frame.time.toFixed(3)}s · ${this.recordTime === null ? "playing" : "paused frame"}`;
+      return;
+    }
     this.onPose?.({
       landmarks: ["auto", "auto-arms", "left-lost", "right-lost"].includes(
         this.mode,
@@ -138,6 +167,7 @@ const camera = new SyntheticCamera();
 const actions = document.getElementById("fixture-actions")!;
 for (const [label, mode] of [
   ["Neutral", "neutral"],
+  ["Articulated hands", "articulated"],
   ["Auto slicing", "auto"],
   ["Auto slicing + arm angles", "auto-arms"],
   ["Left hand lost", "left-lost"],
@@ -164,6 +194,68 @@ disconnect.onclick = () =>
     "Fixture: camera disconnected. Reconnect it and press Play again.",
   );
 actions.append(disconnect);
+document.getElementById("recording-load")!.onclick = async () => {
+  const status = document.getElementById("recording-status")!;
+  try {
+    const base = new URL(
+      (document.getElementById("recording-path") as HTMLInputElement).value,
+      location.href,
+    );
+    if (base.origin !== location.origin)
+      throw Error("Use a local capture directory");
+    const filename = (
+      document.getElementById("recording-trace") as HTMLInputElement
+    ).value;
+    const traceURL = new URL(filename, base);
+    if (traceURL.origin !== location.origin) throw Error("Use a local trace");
+    const [body, trace] = await Promise.all([
+      fetch(new URL("baseline.json", base)).then((r) => r.json()),
+      fetch(traceURL).then((r) => r.json()),
+    ]);
+    const fusion = new HandFusion();
+    camera.recorded = trace.frames.map(
+      (
+        f: {
+          time: number;
+          aspect?: number;
+          hands: {
+            landmarks: { x: number; y: number; z: number }[];
+            world?: { x: number; y: number; z: number }[];
+            category: { categoryName: string; score: number };
+          }[];
+        },
+        i: number,
+      ) => ({
+        time: f.time,
+        landmarks: fusion.fuse(
+          body.frames[i].landmarks,
+          {
+            hands: f.hands.map((h) => h.landmarks),
+            worldHands: f.hands.map((h) => h.world ?? []),
+            aspect: f.aspect,
+            handedness: f.hands.map((h) => [h.category]),
+          },
+          f.time,
+        ),
+      }),
+    );
+    camera.recordStart = performance.now();
+    camera.recordTime = null;
+    camera.mode = "recorded";
+    status.textContent =
+      "Local hand trace loaded. Press Play to view it in the game.";
+    camera.emit();
+  } catch (error) {
+    status.textContent = String(error);
+  }
+};
+document.getElementById("recording-inspect")!.onclick = () => {
+  camera.recordTime = Number(
+    (document.getElementById("recording-time") as HTMLInputElement).value,
+  );
+  camera.mode = "recorded";
+  camera.emit();
+};
 const factory = (root: HTMLElement, video: HTMLVideoElement) => {
   controller = new SessionController(root, video, { camera: () => camera });
   controller.subscribe(() => {

@@ -30,6 +30,8 @@ self.onmessage = async ({ data }) => {
       self.postMessage({
         type: "hands",
         hands: result.landmarks,
+        worldHands: result.worldLandmarks,
+        aspect: data.frame.width / data.frame.height,
         handedness: result.handedness,
         timestamp: data.timestamp,
         mediaTime: data.mediaTime,

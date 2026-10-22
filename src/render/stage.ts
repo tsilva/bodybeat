@@ -22,7 +22,7 @@ import type { GameEngine } from "../core/engine.ts";
 import { ARENA, arenaLighting, neonGlow } from "./lighting.ts";
 import { CutSparks } from "./sparks.ts";
 import { createFloorReflection } from "./floor.ts";
-import { createSaberGrip } from "./grip.ts";
+import { SaberHand } from "./grip.ts";
 import {
   createBlock,
   splitBlock,
@@ -47,6 +47,7 @@ export class StageRenderer {
   map: Beatmap | null = null;
   skeleton: THREE.LineSegments;
   sabers: THREE.Group[] = [];
+  hands: SaberHand[] = [];
   reflectedSabers: THREE.Group[] = [];
   lastInput = [0, 0];
   trails: THREE.Mesh[] = [];
@@ -332,7 +333,9 @@ export class StageRenderer {
       this.reflectedSabers.push(reflected);
       // Added after the reflection clone: hands belong to the real hilt only,
       // never to the stretched blade copies used for floor glow.
-      saber.add(createSaberGrip(i ? "right" : "left"));
+      const hand = new SaberHand(i ? "right" : "left");
+      saber.add(hand);
+      this.hands.push(hand);
       const trail = new THREE.Mesh(
         new THREE.BufferGeometry(),
         new THREE.MeshBasicMaterial({
@@ -482,6 +485,7 @@ export class StageRenderer {
         direction.clone().normalize(),
       );
       this.sabers[i].scale.y = direction.length() / (SABER_LENGTH * PLAY_SCALE);
+      this.hands[i].updatePose(sample.hands?.[side], this.sabers[i].quaternion);
       const continuous =
         this.lastSample &&
         sample.time > this.lastSample.time &&
@@ -782,6 +786,7 @@ export class StageRenderer {
         o instanceof THREE.Line ||
         o instanceof THREE.Points
       ) {
+        if (o instanceof THREE.InstancedMesh) o.dispose();
         o.geometry?.dispose();
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
           for (const value of Object.values(m))

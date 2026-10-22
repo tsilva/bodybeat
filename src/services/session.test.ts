@@ -7,6 +7,7 @@ import {
 } from "./session.ts";
 import type { AudioTransport } from "./audio.ts";
 import { GameEngine } from "../core/engine.ts";
+import { syntheticHand } from "../../tests/hand-pose.ts";
 import { DEFAULT_CALIBRATION } from "../core/types.ts";
 import { readFileSync } from "node:fs";
 const deferred = <T>() => {
@@ -465,14 +466,20 @@ test("hand tracking labels stay independent and expire when camera packets stall
       confidence: 1,
       torsoX: 0,
     };
+    f.c.sample.hands = { left: syntheticHand("left", 0) };
     f.c.frame(now);
+    assert.equal(f.c.view.leftArticulated, true);
+    assert.equal(f.c.view.rightArticulated, false);
     assert.equal(f.c.view.leftTracked, true);
     assert.equal(f.c.view.rightTracked, true);
     f.c.sample.validArms!.left = false;
     f.c.frame(now + 10);
     assert.equal(f.c.view.leftTracked, false);
+    assert.equal(f.c.view.leftArticulated, false);
     assert.equal(f.c.view.rightTracked, true);
     f.c.frame(now + 251);
+    assert.equal(f.c.view.leftArticulated, false);
+    assert.equal(f.c.view.rightArticulated, false);
     assert.equal(f.c.view.leftTracked, false);
     assert.equal(f.c.view.rightTracked, false);
   } finally {

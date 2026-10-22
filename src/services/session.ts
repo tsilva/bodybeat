@@ -60,6 +60,8 @@ export type View = {
   warmupRight: number;
   leftTracked: boolean;
   rightTracked: boolean;
+  leftArticulated: boolean;
+  rightArticulated: boolean;
   confidence: number;
   visible: boolean;
   count: number;
@@ -105,6 +107,8 @@ export class SessionController {
     warmupRight: 0,
     leftTracked: false,
     rightTracked: false,
+    leftArticulated: false,
+    rightArticulated: false,
     visible: false,
     count: 3,
     position: 0,
@@ -312,6 +316,10 @@ export class SessionController {
     this.view.visible = this.sample.valid;
     this.view.leftTracked = wristTracked(this.sample, "left");
     this.view.rightTracked = wristTracked(this.sample, "right");
+    this.view.leftArticulated =
+      this.view.leftTracked && !!this.sample.hands?.left;
+    this.view.rightArticulated =
+      this.view.rightTracked && !!this.sample.hands?.right;
     Object.assign(this.view.metrics, {
       backend: this.camera.backend,
       age: now - packet.timestamp,
@@ -623,6 +631,10 @@ export class SessionController {
     this.view.rightTracked = !!(
       freshHands && wristTracked(this.sample!, "right")
     );
+    this.view.leftArticulated =
+      this.view.leftTracked && !!this.sample?.hands?.left;
+    this.view.rightArticulated =
+      this.view.rightTracked && !!this.sample?.hands?.right;
     if (state === "warmup") {
       if (document.hidden || perf - this.lastPacket > 250) {
         this.warmup.resetMotion();
