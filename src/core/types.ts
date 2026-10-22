@@ -1,7 +1,12 @@
 export type Arm = "left" | "right";
 export type Difficulty = "easy" | "normal";
 export type Judgment = "Perfect" | "Good" | "Hit" | "Miss";
-export type Point = { x: number; y: number; score: number };
+export type Point = {
+  x: number;
+  y: number;
+  score: number;
+  source?: "hand" | "pose";
+};
 export type Landmark = Point & { name: string };
 export type Calibration = {
   centerX: number;

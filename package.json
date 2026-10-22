@@ -12,9 +12,11 @@
     "prepare:model": "node scripts/prepare-model.mjs",
     "check:content": "node --experimental-strip-types scripts/check-content.ts",
     "format": "prettier --write src scripts tests vite.config.ts package.json tsconfig.json README.md docs/*.md",
-    "format:check": "prettier --check src scripts tests vite.config.ts package.json tsconfig.json README.md docs/*.md"
+    "format:check": "prettier --check src scripts tests vite.config.ts package.json tsconfig.json README.md docs/*.md",
+    "prepare:hands": "node scripts/prepare-hands.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.32",
     "@tensorflow/tfjs-backend-webgpu": "4.22.0",
     "@tensorflow/tfjs-converter": "4.22.0",
     "@tensorflow/tfjs-core": "4.22.0",

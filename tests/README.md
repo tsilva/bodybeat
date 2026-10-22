@@ -16,3 +16,13 @@ The fixed banner labels the run as synthetic. Its localhost storage is separate 
 10. The deny/disconnect controls test distinct errors, retry and Home cleanup. Unit tests separately exercise the real CameraService lifecycle using fake host APIs.
 
 These tests do not establish camera accuracy, actual standing-distance comfort, sensor timestamps, or perceptual timing. Validate those with a person and the real camera. The real-model GPU self-test separately checks inference during stage/music playback.
+
+## Real-camera tracking recording
+
+Open `/tests/tracking.html` at the same local dev-server origin. This development-only recorder uses the real `CameraService`, GPU hand/pose workers, fixed mapping, and confidence/freshness rules. Enable the camera preview, then press **Record 20 seconds**. A five-second countdown precedes the recording; it stops the camera automatically after 20 seconds. Stop can end a recording early. Audio is never requested.
+
+Keep both wrists visible and reproduce slow/fast sideways and vertical swings. The mirrored overlay shows wrist coordinates and confidence, arm landmarks, inference time, and frame delivery age. After recording, use the time slider and candidate failure buttons to compare visible wrists against low-confidence, out-of-frame, or stale detections. These flags are not ground-truth tracking accuracy: verify wrist visibility in the video. Camera media timestamps align the trace to the recording; encoder startup can add a small offset.
+
+The raw WebM and JSON detection trace remain in browser memory until saved explicitly. Nothing is uploaded or added to game scores. Save private recordings under the ignored `work/` directory when analyzing locally; do not commit recordings or biometric traces. Closing or reloading the page discards unsaved recordings. The recorder is excluded from production builds.
+
+`/tests/hand-replay.html` replays an ignored local capture directory containing `recording.webm` and `baseline.json` through the hand model, then applies the same `HandFusion` used by the camera service. The summary counts in-frame accepted controls; it is availability, not ground-truth accuracy. It supports numeric time inspection and exposes a JSON trace for local comparison. Original video, traces, and screenshots remain under ignored `work/` paths. Do not commit personal capture artifacts.

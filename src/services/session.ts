@@ -160,6 +160,7 @@ export class SessionController {
   timingTimer: ReturnType<typeof setTimeout> | null = null;
   lastTapBeat = -1;
   probe: Worker | null = null;
+  probeHands: Worker | null = null;
   probeTimer: ReturnType<typeof setTimeout> | null = null;
   onVisibility = () => {
     if (
@@ -598,6 +599,8 @@ export class SessionController {
     this.pausedWarmup = false;
     this.operation++;
     this.probe?.terminate();
+    this.probeHands?.terminate();
+    this.probeHands = null;
     this.probe = null;
     if (this.probeTimer) clearTimeout(this.probeTimer);
     this.audio?.pause();
@@ -698,7 +701,7 @@ export class SessionController {
         backend: this.camera.active
           ? this.camera.backend
           : this.probe
-            ? "webgpu · synthetic test"
+            ? "webgpu pose + webgl2 hands · synthetic test"
             : "idle",
         tensors:
           this.camera.active || this.probe ? this.view.metrics.tensors : 0,
@@ -726,8 +729,8 @@ export class SessionController {
     this.camera.stop();
     await this.saveSettings({ ...this.settings, diagnostics: true });
     if (preparation !== this.operation || this.disposed) return;
-    const playback = this.play(true);
-    const operation = this.operation;
+    const playback = this.play(true),
+      operation = this.operation;
     await playback;
     if (
       operation !== this.operation ||
@@ -740,9 +743,12 @@ export class SessionController {
       new URL("../workers/pose.worker.ts", import.meta.url),
       { type: "module" },
     );
+    const hands = new Worker(new URL("/workers/hands.js", location.origin));
     this.probe = worker;
+    this.probeHands = hands;
     this.set({
-      benchmark: "Loading real MoveNet for a synthetic-input GPU self-test…",
+      benchmark:
+        "Loading the real hand and pose models for a synthetic GPU self-test…",
     });
     const latencies: number[] = [],
       tensors: number[] = [],
@@ -751,73 +757,101 @@ export class SessionController {
       context = canvas.getContext("2d")!;
     context.fillStyle = "#7b7986";
     context.fillRect(0, 0, 640, 480);
+    let poseReady = false,
+      handsReady = false,
+      pendingPose: { tensors: number } | null = null,
+      pendingHands = false,
+      sampleStarted = 0;
     const cleanup = () => {
       if (this.probeTimer) clearTimeout(this.probeTimer);
       worker.postMessage({ type: "dispose" });
+      hands.postMessage({ type: "dispose" });
       worker.terminate();
-      if (this.probe === worker) this.probe = null;
+      hands.terminate();
+      if (this.probe === worker) {
+        this.probe = null;
+        this.probeHands = null;
+      }
+    };
+    const fail = (message: string) => {
+      cleanup();
+      this.set({ benchmark: `Self-test failed: ${message}` });
     };
     const send = async () => {
-      if (this.probe !== worker) return;
+      if (this.probe !== worker || !poseReady || !handsReady) return;
       try {
-        const frame = await createImageBitmap(canvas);
+        const frame = await createImageBitmap(canvas),
+          handFrame = await createImageBitmap(frame);
         if (this.probe !== worker) {
           frame.close();
+          handFrame.close();
           return;
         }
-        worker.postMessage(
-          { type: "frame", frame, timestamp: performance.now() },
-          [frame],
-        );
-      } catch (e) {
-        cleanup();
-        this.set({ benchmark: `Self-test failed: ${String(e)}` });
+        pendingPose = null;
+        pendingHands = false;
+        sampleStarted = performance.now();
+        const timestamp = sampleStarted;
+        worker.postMessage({ type: "frame", frame, timestamp }, [frame]);
+        hands.postMessage({ type: "frame", frame: handFrame, timestamp }, [
+          handFrame,
+        ]);
+      } catch (error) {
+        fail(String(error));
       }
     };
-    this.probeTimer = setTimeout(() => {
-      cleanup();
-      this.set({
-        benchmark:
-          "Self-test timed out. Real-camera inference remains unverified.",
-      });
-    }, 60000);
-    worker.onerror = () => {
-      cleanup();
-      this.set({
-        benchmark:
-          "Pose worker failed during self-test. Check browser WebGPU support.",
-      });
+    const complete = () => {
+      if (this.probe !== worker || !pendingPose || !pendingHands) return;
+      const latency = performance.now() - sampleStarted;
+      latencies.push(latency);
+      tensors.push(pendingPose.tensors);
+      this.latencies.push(latency);
+      this.view.metrics.tensors = pendingPose.tensors;
+      pendingPose = null;
+      pendingHands = false;
+      if (latencies.length < 90) {
+        this.view.benchmark = `Real GPU hand + pose processing · ${latencies.length}/90 synthetic frames`;
+        setTimeout(() => void send(), Math.max(0, 33 - latency));
+      } else {
+        cleanup();
+        this.set({
+          benchmark: `Self-test passed · 90 synthetic frames · combined processing p50 ${percentile(latencies, 0.5).toFixed(1)} ms / p95 ${percentile(latencies, 0.95).toFixed(1)} ms · pose tensors ${Math.min(...tensors)}–${Math.max(...tensors)} · ${(performance.now() - start).toFixed(0)} ms including warmup. This is not a real-camera check.`,
+        });
+      }
     };
+    this.probeTimer = setTimeout(() => fail("GPU self-test timed out."), 60000);
+    worker.onerror = () => fail("Pose worker could not run on WebGPU.");
+    hands.onerror = () => fail("Hand worker could not run on WebGL2.");
     worker.onmessage = ({ data }) => {
+      if (this.probe !== worker) return;
       if (data.type === "ready") {
-        this.view.metrics.backend = "webgpu · synthetic test";
-        void send();
+        poseReady = true;
+        this.view.metrics.backend =
+          "webgpu pose + webgl2 hands · synthetic test";
+        if (handsReady) void send();
       }
-      if (data.type === "error") {
-        cleanup();
-        this.set({ benchmark: `Self-test failed: ${data.message}` });
-      }
+      if (data.type === "error") fail(data.message);
       if (data.type === "pose") {
-        latencies.push(data.latency);
-        tensors.push(data.tensors);
-        this.latencies.push(data.latency);
-        if (this.latencies.length > 240) this.latencies.shift();
-        this.view.metrics.tensors = data.tensors;
-        if (latencies.length < 90) {
-          this.view.benchmark = `Real WebGPU inference · ${latencies.length}/90 synthetic frames`;
-          setTimeout(() => void send(), Math.max(0, 33 - data.latency));
-        } else {
-          cleanup();
-          this.set({
-            benchmark: `Self-test passed · 90 synthetic frames · inference p50 ${percentile(latencies, 0.5).toFixed(1)} ms / p95 ${percentile(latencies, 0.95).toFixed(1)} ms · tensors ${Math.min(...tensors)}–${Math.max(...tensors)} · ${(performance.now() - start).toFixed(0)} ms including warmup. This is not a real-camera check.`,
-          });
-        }
+        pendingPose = data;
+        complete();
+      }
+    };
+    hands.onmessage = ({ data }) => {
+      if (this.probe !== worker) return;
+      if (data.type === "ready") {
+        handsReady = true;
+        if (poseReady) void send();
+      }
+      if (data.type === "error") fail(data.message);
+      if (data.type === "hands") {
+        pendingHands = true;
+        complete();
       }
     };
     worker.postMessage({
       type: "init",
       modelUrl: new URL("/models/movenet/model.json", location.origin).href,
     });
+    hands.postMessage({ type: "init" });
   }
   async dispose() {
     this.disposed = true;
@@ -828,6 +862,8 @@ export class SessionController {
     document.removeEventListener("keydown", this.onKey);
     this.camera.stop();
     this.probe?.terminate();
+    this.probeHands?.terminate();
+    this.probeHands = null;
     if (this.probeTimer) clearTimeout(this.probeTimer);
     await this.audio?.dispose();
     this.stage.dispose();

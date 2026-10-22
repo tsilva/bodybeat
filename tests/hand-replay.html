@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>Bodybeat hand tracking replay</title>
+  <style>
+    body {
+      font: 16px system-ui;
+      background: #090d17;
+      color: #eef;
+      max-width: 1000px;
+      margin: 24px auto;
+    }
+    label {
+      display: block;
+      margin: 10px 0;
+    }
+    input,
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      font: 14px monospace;
+      padding: 8px;
+    }
+    button {
+      font: inherit;
+      padding: 12px;
+      margin: 10px 0;
+    }
+    canvas {
+      width: 100%;
+      background: #000;
+    }
+    output,
+    pre {
+      display: block;
+      white-space: pre-wrap;
+    }
+    video {
+      display: none;
+    }
+    textarea {
+      height: 180px;
+    }
+    details {
+      margin: 20px 0;
+    }
+  </style>
+  <h1>Real recording · GPU hand model comparison</h1>
+  <p>Local replay only. No camera access or internet uploads.</p>
+  <label>Recording path<input id="path" /></label
+  ><button id="run">Run hand detector on the recording</button>
+  <output id="status" role="status">Ready</output
+  ><video id="video" muted playsinline></video
+  ><canvas
+    id="view"
+    width="640"
+    height="480"
+    aria-label="Recorded hands with candidate overlay"
+  ></canvas>
+  <label
+    >Review time<input
+      id="seek"
+      type="range"
+      min="0"
+      max="20"
+      step="0.033"
+      value="0"
+  /></label>
+  <label
+    >Jump to seconds<input
+      id="jump"
+      type="number"
+      min="0"
+      max="20"
+      step="0.01"
+      value="0" /></label
+  ><button id="jump-go">Inspect this time</button>
+  <pre id="metrics"></pre>
+  <output id="summary" role="status"></output>
+  <details>
+    <summary>Candidate trace JSON</summary>
+    <label
+      >Candidate trace JSON<textarea id="result" readonly></textarea>
+    </label>
+  </details>
+  <script type="module" src="/tests/hand-replay.ts"></script>
+</html>

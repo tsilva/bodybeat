@@ -26,9 +26,24 @@ export const SABER_MAPPING: Calibration = {
 export function wristTracked(s: InputSample, arm: Arm) {
   return s.validArms?.[arm] ?? s.valid;
 }
+export function sameHandSource(
+  a: Pick<InputSample, "points">,
+  b: Pick<InputSample, "points">,
+  arm: Arm,
+) {
+  return (
+    (a.points[`${arm}_wrist`]?.source ?? "pose") ===
+    (b.points[`${arm}_wrist`]?.source ?? "pose")
+  );
+}
 export function recentHandSamples(samples: InputSample[], arm: Arm) {
   let start = samples.length;
-  while (start > 0 && wristTracked(samples[start - 1], arm)) start--;
+  while (
+    start > 0 &&
+    wristTracked(samples[start - 1], arm) &&
+    sameHandSource(samples[start - 1], samples.at(-1)!, arm)
+  )
+    start--;
   return samples.slice(start);
 }
 /** Stable mirrored screen mapping. No body measurements or automatic sensitivity changes. */
@@ -44,6 +59,7 @@ export function saberInput(
         x: (0.5 - p.x) / SABER_MAPPING.reach,
         y: (SABER_MAPPING.centerY - p.y) / SABER_MAPPING.reach,
         score: p.score,
+        source: p.source ?? "pose",
       },
     ]),
   );
@@ -68,7 +84,11 @@ export function saberInput(
     const elbow = points[`${arm}_elbow`];
     const dt = previous ? time - previous.time : 0;
     const continuous =
-      previous && wristTracked(previous, arm) && dt > 0 && dt <= 0.18;
+      previous &&
+      wristTracked(previous, arm) &&
+      sameHandSource(previous, { points }, arm) &&
+      dt > 0 &&
+      dt <= 0.18;
     const prior = continuous ? previous.points[`${arm}_wrist`] : null;
     // Arm direction is a visual estimate, not measured wrist rotation. Missing
     // elbows never invalidate a hand: wrist travel gives a trailing blade instead.
@@ -188,6 +208,7 @@ export function saberCrossing(
     !e.direction ||
     !wristTracked(a, e.arm) ||
     !wristTracked(b, e.arm) ||
+    !sameHandSource(a, b, e.arm) ||
     b.time <= a.time ||
     b.time - a.time > 0.18
   )

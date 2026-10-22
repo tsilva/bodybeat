@@ -721,7 +721,7 @@ export function App({
                 ? "RAF fallback (30 Hz cap)"
                 : "requestVideoFrameCallback",
               "In-flight inference": c.camera.busy ? "1" : "0",
-              "Live tensors": v.metrics.tensors,
+              "Live pose tensors": v.metrics.tensors,
             }).map(([k, value]) => (
               <React.Fragment key={k}>
                 <dt>{k}</dt>
@@ -855,7 +855,7 @@ export function App({
                     void c.benchmark();
                   }}
                 >
-                  Run stage + WebGPU self-test
+                  Run stage + GPU tracking self-test
                 </button>
                 <p className="subtle">
                   Self-test uses synthetic frames and real inference. It does
@@ -878,7 +878,7 @@ export function App({
                     time limit, then the song starts automatically.
                   </p>
                   <p>
-                    <b>03 / SLICE</b> Red L follows your left wrist; blue R
+                    <b>03 / SLICE</b> Red L follows your left hand; blue R
                     follows your right. Swing through matching targets in the
                     arrow direction near the beat. Blades follow your arm angle
                     when visible, or lean with your hand movement. No special

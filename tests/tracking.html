@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bodybeat local tracking recorder</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #090d17;
+        color: #edf2ff;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1080px;
+        margin: auto;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+      }
+      p {
+        margin: 8px 0 16px;
+      }
+      .controls {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin: 16px 0;
+      }
+      button,
+      a {
+        font: inherit;
+        padding: 10px 16px;
+        border: 1px solid #637397;
+        border-radius: 8px;
+        background: #18243d;
+        color: #fff;
+      }
+      button:disabled {
+        opacity: 0.45;
+      }
+      button:not(:disabled),
+      a {
+        cursor: pointer;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #8fcfff;
+        outline-offset: 3px;
+      }
+      #record {
+        background: #8b2039;
+      }
+      #status {
+        display: block;
+        min-height: 32px;
+        font-size: 20px;
+        font-weight: 650;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        max-height: 65vh;
+        object-fit: contain;
+        background: #000;
+        border: 1px solid #3c4962;
+        border-radius: 12px;
+      }
+      video {
+        display: none;
+      }
+      #metrics {
+        white-space: pre-wrap;
+        font:
+          14px/1.6 ui-monospace,
+          monospace;
+      }
+      #review {
+        margin-top: 20px;
+      }
+      #seek {
+        width: 100%;
+      }
+      #dropouts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      small {
+        color: #b9c6de;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Bodybeat · local tracking recorder</h1>
+      <p>
+        This records your camera without audio and keeps the video and detection
+        trace locally in this browser. Nothing is uploaded. The same camera,
+        model, and wrist rules as the game run here.
+      </p>
+      <p>
+        Keep your upper body and both hands visible. Try slow then fast
+        sideways, down, and up swings, and reproduce the movement that loses
+        tracking.
+      </p>
+      <div class="controls">
+        <button id="enable">Enable camera preview</button>
+        <button id="record" disabled>Record 20 seconds</button>
+        <button id="stop" disabled>Stop camera / recording</button>
+      </div>
+      <output id="status" role="status"
+        >Camera is off. Enable the preview first.</output
+      >
+      <video id="camera" muted playsinline></video>
+      <video id="playback" muted playsinline></video>
+      <canvas
+        id="view"
+        width="640"
+        height="480"
+        aria-label="Mirrored camera with hand detection overlay"
+      ></canvas>
+      <pre id="metrics" aria-label="Detection measurements">No frames yet.</pre>
+      <section id="review" hidden aria-label="Recording review">
+        <h2>Review the recording</h2>
+        <div class="controls">
+          <button id="play">Play / pause recording</button>
+          <a id="save-video">Save video locally</a>
+          <a id="save-trace">Save detection trace locally</a>
+        </div>
+        <label for="seek">Recording time</label>
+        <input id="seek" type="range" min="0" max="20" step="0.033" value="0" />
+        <output id="summary"></output>
+        <p>
+          <small
+            >Jump to low-confidence, out-of-frame, or stale intervals below.
+            These are candidate failures; inspect the video to determine whether
+            the wrist was actually visible. Positions follow the camera media
+            timestamps; encoder startup can add a small alignment offset.</small
+          >
+        </p>
+        <div id="dropouts"></div>
+      </section>
+    </main>
+    <script type="module" src="/tests/tracking.ts"></script>
+  </body>
+</html>

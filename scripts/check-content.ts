@@ -18,15 +18,19 @@ for (const d of ["easy", "normal"] as const) {
   );
   console.log(`${d}: ${m.events.length} valid events`);
 }
-const models = new URL("../public/models/movenet/", import.meta.url);
-const provenance = JSON.parse(
-  readFileSync(new URL("provenance.json", models), "utf8"),
-);
-for (const [name, hash] of Object.entries(provenance.sha256))
-  if (
-    createHash("sha256")
-      .update(readFileSync(new URL(name, models)))
-      .digest("hex") !== hash
-  )
-    throw new Error(`Model fingerprint mismatch: ${name}`);
+for (const directory of ["movenet", "hands"]) {
+  const models = new URL(`../public/models/${directory}/`, import.meta.url);
+  const provenance = JSON.parse(
+    readFileSync(new URL("provenance.json", models), "utf8"),
+  );
+  for (const [name, hash] of Object.entries(provenance.sha256))
+    if (
+      createHash("sha256")
+        .update(readFileSync(new URL(name, models)))
+        .digest("hex") !== hash
+    )
+      throw new Error(
+        `Model/runtime fingerprint mismatch: ${directory}/${name}`,
+      );
+}
 console.log(`Audio ${track.duration}s and local model fingerprints verified.`);

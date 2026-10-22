@@ -105,6 +105,7 @@ scope.onmessage = async ({ data }) => {
         type: "pose",
         landmarks,
         timestamp: data.timestamp,
+        mediaTime: data.mediaTime,
         latency: performance.now() - start,
         tensors: tf.memory().numTensors,
       });

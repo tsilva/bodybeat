@@ -16,6 +16,7 @@ import {
   PLAY_SCALE,
   bladeTip,
   wristTracked,
+  sameHandSource,
 } from "../core/sabers.ts";
 import type { GameEngine } from "../core/engine.ts";
 import { ARENA, arenaLighting, neonGlow } from "./lighting.ts";
@@ -481,7 +482,8 @@ export class StageRenderer {
         this.lastSample &&
         sample.time > this.lastSample.time &&
         sample.time - this.lastSample.time <= 0.18 &&
-        wristTracked(this.lastSample, side);
+        wristTracked(this.lastSample, side) &&
+        sameHandSource(this.lastSample, sample, side);
       if (!continuous) this.history[i] = [];
       const history = this.history[i];
       history.push({ base, tip, time: performance.now() });

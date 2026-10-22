@@ -1,7 +1,9 @@
+import { HandFusion, type HandPacket } from "../core/hands.ts";
 import type { Landmark } from "../core/types.ts";
 export type PosePacket = {
   landmarks: Landmark[];
   timestamp: number;
+  mediaTime?: number;
   latency: number;
   tensors: number;
 };
@@ -9,12 +11,21 @@ export class CameraService {
   video: HTMLVideoElement;
   stream: MediaStream | null = null;
   worker: Worker | null = null;
+  handWorker: Worker | null = null;
+  fusion = new HandFusion();
+  pending: {
+    timestamp: number;
+    started: number;
+    pose?: PosePacket;
+    hands?: HandPacket;
+  } | null = null;
   busy = false;
   active = false;
   frameId = 0;
   fallback = false;
   lastFrame = 0;
   lastMediaTime = -1;
+  latestFrame: { timestamp: number; mediaTime: number } | null = null;
   onPose: ((packet: PosePacket) => void) | null = null;
   onError: ((message: string) => void) | null = null;
   onStatus: ((status: string) => void) | null = null;
@@ -87,12 +98,17 @@ export class CameraService {
     this.video.srcObject = this.stream;
     await this.video.play();
     check();
-    this.onStatus?.("Loading and warming the local MoveNet model on WebGPU…");
+    this.onStatus?.(
+      "Loading the local hand and arm tracking models on the GPU…",
+    );
     this.worker = new Worker(
       new URL("../workers/pose.worker.ts", import.meta.url),
       { type: "module" },
     );
     const worker = this.worker;
+    const handWorker = (this.handWorker = new Worker(
+      new URL("/workers/hands.js", location.origin),
+    ));
     await new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(
         () =>
@@ -107,6 +123,45 @@ export class CameraService {
         clearTimeout(timeout);
         reject(new Error("Camera setup cancelled."));
       };
+      const ready = new Set<string>();
+      const markReady = (name: string) => {
+        ready.add(name);
+        if (ready.size === 2) {
+          clearTimeout(timeout);
+          this.backend = "webgpu pose + webgl2 hands";
+          resolve();
+        }
+      };
+      handWorker.onerror = () => {
+        if (generation !== this.generation) return;
+        clearTimeout(timeout);
+        reject(
+          new Error(
+            "Hand tracking worker failed. Check GPU support and local model files.",
+          ),
+        );
+        this.onError?.("Hand tracking worker failed. Run setup again.");
+      };
+      handWorker.onmessage = ({ data }) => {
+        if (generation !== this.generation) return;
+        if (data.type === "ready") markReady("hands");
+        const pending = this.pending;
+        if (
+          data.type === "hands" &&
+          pending &&
+          pending.timestamp === data.timestamp
+        ) {
+          pending.hands = data;
+          this.deliver();
+        }
+        if (data.type === "error") {
+          clearTimeout(timeout);
+          this.busy = false;
+          this.pending = null;
+          reject(new Error(data.message));
+          this.onError?.(data.message);
+        }
+      };
       worker.onerror = () => {
         if (generation !== this.generation) return;
         clearTimeout(timeout);
@@ -120,13 +175,14 @@ export class CameraService {
       worker.onmessage = ({ data }) => {
         if (generation !== this.generation) return;
         if (data.type === "ready") {
-          clearTimeout(timeout);
-          this.backend = data.backend;
-          resolve();
+          markReady("pose");
         }
         if (data.type === "pose") {
-          this.busy = false;
-          this.onPose?.(data);
+          const pending = this.pending;
+          if (pending && pending.timestamp === data.timestamp) {
+            pending.pose = data;
+            this.deliver();
+          }
         }
         if (data.type === "error") {
           clearTimeout(timeout);
@@ -135,6 +191,7 @@ export class CameraService {
           this.onError?.(data.message);
         }
       };
+      handWorker.postMessage({ type: "init" });
       worker.postMessage({
         type: "init",
         modelUrl: new URL("/models/movenet/model.json", location.origin).href,
@@ -145,6 +202,32 @@ export class CameraService {
     this.active = true;
     this.fallback = typeof this.video.requestVideoFrameCallback !== "function";
     this.schedule();
+  }
+  deliver() {
+    const pending = this.pending;
+    if (!pending?.pose || !pending.hands) return;
+    const packet = {
+      ...pending.pose,
+      landmarks: this.fusion.fuse(
+        pending.pose.landmarks,
+        pending.hands,
+        pending.timestamp / 1000,
+      ),
+      latency: performance.now() - pending.started,
+    };
+    this.pending = null;
+    this.busy = false;
+    this.onPose?.(packet);
+    const generation = this.generation;
+    queueMicrotask(() => {
+      const latest = this.latestFrame;
+      if (
+        generation === this.generation &&
+        latest &&
+        latest.mediaTime !== this.lastMediaTime
+      )
+        void this.frame(latest.timestamp, latest.mediaTime);
+    });
   }
   schedule() {
     if (!this.active) return;
@@ -157,34 +240,63 @@ export class CameraService {
         this.timestampBasis = Number.isFinite(capture)
           ? "browser captureTime"
           : "browser presentationTime";
-        void this.frame(
-          Number.isFinite(capture) ? capture! : (meta.presentationTime ?? now),
-        );
+        this.latestFrame = {
+          timestamp: Number.isFinite(capture)
+            ? capture!
+            : (meta.presentationTime ?? now),
+          mediaTime: Number.isFinite(meta.mediaTime)
+            ? meta.mediaTime
+            : this.video.currentTime,
+        };
+        void this.frame(this.latestFrame.timestamp, this.latestFrame.mediaTime);
       });
     else
       this.frameId = requestAnimationFrame((now) => {
         this.schedule();
         if (now - this.lastFrame >= 33) {
           this.lastFrame = now;
-          void this.frame(now);
+          this.latestFrame = {
+            timestamp: now,
+            mediaTime: this.video.currentTime,
+          };
+          void this.frame(now, this.video.currentTime);
         }
       });
   }
-  async frame(timestamp: number) {
+  async frame(timestamp: number, mediaTime = this.video.currentTime) {
     if (!this.active || this.busy || this.video.readyState < 2) return;
-    if (this.fallback && this.video.currentTime === this.lastMediaTime) return;
-    this.lastMediaTime = this.video.currentTime;
+    if (mediaTime === this.lastMediaTime) return;
+    this.lastMediaTime = mediaTime;
     this.busy = true;
     const generation = this.generation;
+    const started = performance.now();
+    let frame: ImageBitmap | null = null,
+      handFrame: ImageBitmap | null = null;
     try {
-      const frame = await createImageBitmap(this.video);
+      frame = await createImageBitmap(this.video);
       if (!this.active || generation !== this.generation) {
         frame.close();
         return;
       }
-      this.worker?.postMessage({ type: "frame", frame, timestamp }, [frame]);
+      handFrame = await createImageBitmap(frame);
+      if (!this.active || generation !== this.generation) {
+        frame.close();
+        handFrame.close();
+        return;
+      }
+      this.pending = { timestamp, started };
+      this.worker?.postMessage({ type: "frame", frame, timestamp, mediaTime }, [
+        frame,
+      ]);
+      this.handWorker?.postMessage(
+        { type: "frame", frame: handFrame, timestamp, mediaTime },
+        [handFrame],
+      );
     } catch {
+      frame?.close();
+      handFrame?.close();
       if (generation !== this.generation) return;
+      this.pending = null;
       this.busy = false;
       this.onError?.(
         "Camera frame transfer failed. Try a supported desktop browser.",
@@ -206,6 +318,13 @@ export class CameraService {
     this.worker?.postMessage({ type: "dispose" });
     this.worker?.terminate();
     this.worker = null;
+    this.handWorker?.postMessage({ type: "dispose" });
+    this.handWorker?.terminate();
+    this.handWorker = null;
+    this.pending = null;
+    this.fusion.reset();
+    this.latestFrame = null;
+    this.lastMediaTime = -1;
     this.video.srcObject = null;
     this.busy = false;
   }

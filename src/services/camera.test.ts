@@ -11,9 +11,11 @@ function environment(getUserMedia: () => Promise<MediaStream>, gpu = true) {
     constructor() {
       worker.instances.push(this);
     }
+    messages: { type: string; timestamp?: number; mediaTime?: number }[] = [];
     onmessage: ((e: { data: unknown }) => void) | null = null;
     onerror: (() => void) | null = null;
     postMessage(data: { type: string }) {
+      this.messages.push(data);
       if (data.type === "init")
         queueMicrotask(() =>
           this.onmessage?.({ data: { type: "ready", backend: "webgpu" } }),
@@ -139,7 +141,7 @@ test("late permission from a cancelled attempt releases only its own stream", as
     assert.equal(camera.active, true);
     camera.stop();
     assert.equal(current.state.stops, 1);
-    assert.equal(env.worker.terminated, 1);
+    assert.equal(env.worker.terminated, 2);
   } finally {
     camera.stop();
     env.restore();
@@ -211,6 +213,138 @@ test("late bitmaps from a cancelled session cannot clear a new in-flight frame",
     resolveNew?.({ close() {} } as ImageBitmap);
     resolveOld?.({ close() {} } as ImageBitmap);
     await Promise.all([first, second]);
+    camera.stop();
+    env.restore();
+    if (original)
+      Object.defineProperty(globalThis, "createImageBitmap", original);
+    else Reflect.deleteProperty(globalThis, "createImageBitmap");
+  }
+});
+
+test("camera frames retain capture and video media timestamps for recording review", async () => {
+  const original = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "createImageBitmap",
+  );
+  Object.defineProperty(globalThis, "createImageBitmap", {
+    configurable: true,
+    value: async () => ({ close() {} }),
+  });
+  const env = environment(async () => stream().value);
+  const camera = new CameraService(env.video);
+  try {
+    Object.assign(env.video, { readyState: 2, currentTime: 7.5 });
+    await camera.start();
+    await camera.frame(1234, 7.25);
+    const message = env.worker.instances[0].messages.find(
+      (message) => message.type === "frame",
+    );
+    assert.equal(message?.timestamp, 1234);
+    assert.equal(message?.mediaTime, 7.25);
+  } finally {
+    camera.stop();
+    env.restore();
+    if (original)
+      Object.defineProperty(globalThis, "createImageBitmap", original);
+    else Reflect.deleteProperty(globalThis, "createImageBitmap");
+  }
+});
+
+test("camera joins matching hand and pose frames and discards late mismatched results", async () => {
+  const original = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "createImageBitmap",
+  );
+  Object.defineProperty(globalThis, "createImageBitmap", {
+    configurable: true,
+    value: async () => ({ close() {} }),
+  });
+  const env = environment(async () => stream().value);
+  const camera = new CameraService(env.video);
+  try {
+    Object.assign(env.video, { readyState: 2, currentTime: 1 });
+    let received: unknown = null;
+    camera.onPose = (packet) => (received = packet);
+    await camera.start();
+    await camera.frame(1000, 1);
+    const [pose, hands] = env.worker.instances;
+    pose.onmessage?.({
+      data: {
+        type: "pose",
+        timestamp: 999,
+        landmarks: [],
+        latency: 1,
+        tensors: 180,
+      },
+    });
+    hands.onmessage?.({
+      data: { type: "hands", timestamp: 1000, hands: [], handedness: [] },
+    });
+    assert.equal(received, null);
+    assert.equal(camera.busy, true);
+    pose.onmessage?.({
+      data: {
+        type: "pose",
+        timestamp: 1000,
+        mediaTime: 1,
+        landmarks: [],
+        latency: 1,
+        tensors: 180,
+      },
+    });
+    assert.ok(received);
+    assert.equal(camera.busy, false);
+    camera.stop();
+    assert.equal(env.worker.terminated, 2);
+  } finally {
+    camera.stop();
+    env.restore();
+    if (original)
+      Object.defineProperty(globalThis, "createImageBitmap", original);
+    else Reflect.deleteProperty(globalThis, "createImageBitmap");
+  }
+});
+
+test("finishing a busy frame immediately consumes the newest unseen media timestamp", async () => {
+  const original = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "createImageBitmap",
+  );
+  Object.defineProperty(globalThis, "createImageBitmap", {
+    configurable: true,
+    value: async () => ({ close() {} }),
+  });
+  const env = environment(async () => stream().value);
+  const camera = new CameraService(env.video);
+  try {
+    Object.assign(env.video, { readyState: 2, currentTime: 1 });
+    await camera.start();
+    await camera.frame(1000, 1);
+    camera.latestFrame = { timestamp: 1060, mediaTime: 1.06 };
+    const [pose, hands] = env.worker.instances;
+    pose.onmessage?.({
+      data: {
+        type: "pose",
+        timestamp: 1000,
+        landmarks: [],
+        latency: 1,
+        tensors: 180,
+      },
+    });
+    hands.onmessage?.({
+      data: { type: "hands", timestamp: 1000, hands: [], handedness: [] },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const frames = pose.messages.filter((message) => message.type === "frame");
+    assert.deepEqual(
+      frames.map((f) => [f.timestamp, f.mediaTime]),
+      [
+        [1000, 1],
+        [1060, 1.06],
+      ],
+    );
+    assert.equal(camera.busy, true);
+  } finally {
     camera.stop();
     env.restore();
     if (original)
