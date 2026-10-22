@@ -614,6 +614,15 @@ export class SessionController {
     if (this.disposed) return;
     const state = this.view.state,
       position = this.audio?.position ?? 0;
+    // HUD tracking must expire with the visible hands even if packets stop.
+    const freshHands =
+      !document.hidden && perf - this.lastPacket <= 250 && !!this.sample;
+    this.view.leftTracked = !!(
+      freshHands && wristTracked(this.sample!, "left")
+    );
+    this.view.rightTracked = !!(
+      freshHands && wristTracked(this.sample!, "right")
+    );
     if (state === "warmup") {
       if (document.hidden || perf - this.lastPacket > 250) {
         this.warmup.resetMotion();

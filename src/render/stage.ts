@@ -22,6 +22,7 @@ import type { GameEngine } from "../core/engine.ts";
 import { ARENA, arenaLighting, neonGlow } from "./lighting.ts";
 import { CutSparks } from "./sparks.ts";
 import { createFloorReflection } from "./floor.ts";
+import { createSaberGrip } from "./grip.ts";
 import {
   createBlock,
   splitBlock,
@@ -329,6 +330,9 @@ export class StageRenderer {
       reflected.traverse((part) => part.layers.set(1));
       this.scene.add(reflected);
       this.reflectedSabers.push(reflected);
+      // Added after the reflection clone: hands belong to the real hilt only,
+      // never to the stretched blade copies used for floor glow.
+      saber.add(createSaberGrip(i ? "right" : "left"));
       const trail = new THREE.Mesh(
         new THREE.BufferGeometry(),
         new THREE.MeshBasicMaterial({

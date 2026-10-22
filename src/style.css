@@ -806,6 +806,37 @@ footer > span {
   font-size: 15px;
   margin: 0 8px;
 }
+.hand-tracking {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid #7a9ec633;
+  border-radius: 8px;
+  background: #07101ee0;
+}
+.hand-tracking > span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hand-tracking:last-child {
+  text-align: right;
+}
+.hand-tracking small {
+  color: #a1b7d6;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+.hand-tracking.tracked small {
+  color: #a1e7cf;
+}
+.hand-tracking.lost {
+  border-color: #ffbd7755;
+}
+.hand-tracking.lost small {
+  color: #ffbd77;
+}
 .hit-plane-label {
   font-size: 7px;
   color: #bcafd3;

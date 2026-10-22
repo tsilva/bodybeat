@@ -488,18 +488,54 @@ export function App({
               </div>
             )}
             <div className="game-legend">
-              <span>
-                <b className="saber-left">L</b> LEFT SABER
+              <span
+                className={`hand-tracking ${v.preview ? "demo" : v.leftTracked ? "tracked" : "lost"}`}
+                aria-label={
+                  v.preview
+                    ? "Left demo saber"
+                    : `Left hand ${v.leftTracked ? "tracked" : "out of view"}`
+                }
+              >
+                <b className="saber-left">L</b>
+                <span>
+                  LEFT HAND
+                  <small>
+                    {v.preview
+                      ? "DEMO"
+                      : v.leftTracked
+                        ? "TRACKED"
+                        : "OUT OF VIEW"}
+                  </small>
+                </span>
               </span>
               <span className="hit-plane-label">YOUR HIT LINE</span>
-              <span>
-                RIGHT SABER <b className="saber-right">R</b>
+              <span
+                className={`hand-tracking ${v.preview ? "demo" : v.rightTracked ? "tracked" : "lost"}`}
+                aria-label={
+                  v.preview
+                    ? "Right demo saber"
+                    : `Right hand ${v.rightTracked ? "tracked" : "out of view"}`
+                }
+              >
+                <span>
+                  RIGHT HAND
+                  <small>
+                    {v.preview
+                      ? "DEMO"
+                      : v.rightTracked
+                        ? "TRACKED"
+                        : "OUT OF VIEW"}
+                  </small>
+                </span>
+                <b className="saber-right">R</b>
               </span>
             </div>
             {warming && (
               <section className="warmup-coach" aria-label="Saber warmup">
                 <h2>3 cuts per hand.</h2>
-                <p>Swing through matching arrows. No rush.</p>
+                <p>
+                  Your gloves follow your hands. Swing through matching arrows.
+                </p>
                 <div className="warmup-counts">
                   <span className="saber-left">
                     L · {v.warmupLeft}/3 {v.leftTracked ? "●" : "○"}

@@ -444,3 +444,38 @@ test("a stalled warmup cannot count cuts or start music", async () => {
     await f.cleanup();
   }
 });
+
+test("hand tracking labels stay independent and expire when camera packets stall", async () => {
+  const f = fixture();
+  try {
+    await f.c.restore();
+    await f.c.play();
+    f.c.view.state = "playing";
+    const now = performance.now();
+    f.c.lastPacket = now;
+    f.c.guard.reset(now / 1000);
+    f.c.sample = {
+      time: 0,
+      points: {
+        left_wrist: { x: -0.5, y: 0, score: 1 },
+        right_wrist: { x: 0.5, y: 0, score: 1 },
+      },
+      valid: true,
+      validArms: { left: true, right: true },
+      confidence: 1,
+      torsoX: 0,
+    };
+    f.c.frame(now);
+    assert.equal(f.c.view.leftTracked, true);
+    assert.equal(f.c.view.rightTracked, true);
+    f.c.sample.validArms!.left = false;
+    f.c.frame(now + 10);
+    assert.equal(f.c.view.leftTracked, false);
+    assert.equal(f.c.view.rightTracked, true);
+    f.c.frame(now + 251);
+    assert.equal(f.c.view.leftTracked, false);
+    assert.equal(f.c.view.rightTracked, false);
+  } finally {
+    await f.cleanup();
+  }
+});
