@@ -7,6 +7,7 @@ export class AudioTransport {
   offset = 0;
   scheduledAt = 0;
   running = false;
+  sliceNoise: AudioBuffer | null = null;
   constructor() {
     this.context = new AudioContext({ latencyHint: "interactive" });
     this.gain = this.context.createGain();
@@ -66,6 +67,10 @@ export class AudioTransport {
     this.running = false;
   }
   effect(kind: "sweep" | "pose" | "lean" | "tick", good = true) {
+    if (kind === "sweep" && good) {
+      this.slice();
+      return;
+    }
     const t = this.context.currentTime,
       osc = this.context.createOscillator(),
       g = this.context.createGain();
@@ -95,6 +100,53 @@ export class AudioTransport {
     osc.onended = () => {
       osc.disconnect();
       g.disconnect();
+    };
+  }
+  slice() {
+    const t = this.context.currentTime;
+    if (!this.sliceNoise) {
+      this.sliceNoise = this.context.createBuffer(
+        1,
+        Math.ceil(this.context.sampleRate * 0.08),
+        this.context.sampleRate,
+      );
+      const data = this.sliceNoise.getChannelData(0);
+      let seed = 271;
+      for (let i = 0; i < data.length; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        data[i] = seed / 2147483648 - 1;
+      }
+    }
+    const noise = this.context.createBufferSource(),
+      filter = this.context.createBiquadFilter(),
+      hiss = this.context.createGain();
+    noise.buffer = this.sliceNoise;
+    filter.type = "bandpass";
+    filter.Q.value = 0.7;
+    filter.frequency.setValueAtTime(5200, t);
+    filter.frequency.exponentialRampToValueAtTime(1200, t + 0.07);
+    hiss.gain.setValueAtTime(0, t);
+    hiss.gain.linearRampToValueAtTime(0.15, t + 0.003);
+    hiss.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+    noise.connect(filter).connect(hiss).connect(this.gain);
+    noise.start(t);
+    noise.onended = () => {
+      noise.disconnect();
+      filter.disconnect();
+      hiss.disconnect();
+    };
+    const impact = this.context.createOscillator(),
+      punch = this.context.createGain();
+    impact.frequency.setValueAtTime(150, t);
+    impact.frequency.exponentialRampToValueAtTime(55, t + 0.06);
+    punch.gain.setValueAtTime(0.065, t);
+    punch.gain.exponentialRampToValueAtTime(0.0001, t + 0.065);
+    impact.connect(punch).connect(this.gain);
+    impact.start(t);
+    impact.stop(t + 0.07);
+    impact.onended = () => {
+      impact.disconnect();
+      punch.disconnect();
     };
   }
   async dispose() {

@@ -325,6 +325,12 @@ em {
 .lilac {
   color: var(--lilac);
 }
+.saber-left {
+  color: #ff526a;
+}
+.saber-right {
+  color: #63a4ff;
+}
 .track-card {
   position: absolute;
   top: 500px;

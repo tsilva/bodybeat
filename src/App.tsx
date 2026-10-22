@@ -238,7 +238,7 @@ export function App({
                         cx={1 - p.x}
                         cy={p.y}
                         r=".02"
-                        fill={p.name.startsWith("left") ? "#c8ff7a" : "#dfa3ff"}
+                        fill={p.name.startsWith("left") ? "#ff526a" : "#63a4ff"}
                       />
                     ))}
                 </svg>
@@ -295,9 +295,9 @@ export function App({
               <span className="stage-label-small">01 / ORIGINAL STAGE</span>
             </div>
             <div className="stage-caption">
-              <span className="color-key lime">L</span>
+              <span className="color-key saber-left">L</span>
               <span>MOVE TO THE MUSIC</span>
-              <span className="color-key lilac">R</span>
+              <span className="color-key saber-right">R</span>
             </div>
             <aside className="track-card">
               <img
@@ -332,7 +332,7 @@ export function App({
                 <div className="gesture pose-gesture">Ⅱ</div>
                 <div>
                   <h3>Two hands. Two sabers.</h3>
-                  <p>Lime is your left hand. Lilac is your right.</p>
+                  <p>Red is your left hand. Blue is your right.</p>
                 </div>
               </div>
               <div className="movement">
@@ -469,11 +469,11 @@ export function App({
             )}
             <div className="game-legend">
               <span>
-                <b className="lime">L</b> LEFT SABER
+                <b className="saber-left">L</b> LEFT SABER
               </span>
               <span className="hit-plane-label">YOUR HIT LINE</span>
               <span>
-                RIGHT SABER <b className="lilac">R</b>
+                RIGHT SABER <b className="saber-right">R</b>
               </span>
             </div>
             {warming && (
@@ -481,10 +481,10 @@ export function App({
                 <h2>3 cuts per hand.</h2>
                 <p>Swing through matching arrows. No rush.</p>
                 <div className="warmup-counts">
-                  <span className="lime">
+                  <span className="saber-left">
                     L · {v.warmupLeft}/3 {v.leftTracked ? "●" : "○"}
                   </span>
-                  <span className="lilac">
+                  <span className="saber-right">
                     R · {v.warmupRight}/3 {v.rightTracked ? "●" : "○"}
                   </span>
                 </div>
@@ -495,7 +495,7 @@ export function App({
                       ? "Show your left hand"
                       : c?.warmup.target.arm === "right" && !v.rightTracked
                         ? "Show your right hand"
-                        : `${c?.warmup.target.arm === "left" ? "Lime left" : "Lilac right"} saber ${c?.warmup.target.direction?.[0]! > 0 ? "→" : "←"}`}
+                        : `${c?.warmup.target.arm === "left" ? "Red left" : "Blue right"} saber ${c?.warmup.target.direction?.[0]! > 0 ? "→" : "←"}`}
                 </p>
                 <small>The song starts automatically after practice.</small>
               </section>
@@ -860,10 +860,11 @@ export function App({
                     song starts automatically.
                   </p>
                   <p>
-                    <b>03 / SLICE</b> Lime L follows your left wrist; lilac R
+                    <b>03 / SLICE</b> Red L follows your left wrist; blue R
                     follows your right. Swing through matching targets in the
-                    arrow direction near the beat. Blades stay upright; you do
-                    not need to twist your wrists.
+                    arrow direction near the beat. Blades follow your arm angle
+                    when visible, or lean with your hand movement. No special
+                    grip or wrist twist needed.
                   </p>
                 </div>
                 <p className="subtle">

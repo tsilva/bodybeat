@@ -17,6 +17,7 @@ export type InputSample = {
   points: Record<string, Point>;
   valid: boolean;
   validArms?: Record<Arm, boolean>;
+  saberTips?: Partial<Record<Arm, Point>>;
   confidence: number;
   torsoX: number;
 };

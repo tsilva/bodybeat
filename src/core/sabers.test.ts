@@ -6,6 +6,8 @@ import {
   saberTip,
   SaberWarmup,
   SABER_MAPPING,
+  SABER_LENGTH,
+  bladeTip,
 } from "./sabers.ts";
 import { GameEngine } from "./engine.ts";
 import type { Beatmap, GameEvent, InputSample } from "./types.ts";
@@ -164,4 +166,89 @@ test("forgiving timing stays bounded and targets score once", () => {
   late.input(sample(1.5, -0.2), 1.5);
   late.input(sample(1.6, 0.2), 1.6);
   assert.equal(late.resolved.size, 0);
+});
+
+test("forearm direction steers the blade without moving its wrist or requiring calibration", () => {
+  const raw = [
+    { name: "left_wrist", x: 0.65, y: 0.4, score: 1 },
+    { name: "left_elbow", x: 0.5, y: 0.55, score: 1 },
+  ];
+  const s = saberInput(raw, 1),
+    wrist = s.points.left_wrist;
+  const tip = bladeTip(s, "left");
+  assert.ok(tip.x < wrist.x && tip.y > wrist.y);
+  assert.ok(
+    Math.abs(Math.hypot(tip.x - wrist.x, tip.y - wrist.y) - SABER_LENGTH) <
+      1e-8,
+  );
+  const fallback = saberInput(
+    raw.filter((p) => p.name.endsWith("wrist")),
+    1,
+  );
+  assert.equal(fallback.validArms?.left, true);
+  assert.deepEqual(fallback.points.left_wrist, wrist);
+  assert.ok(bladeTip(fallback, "left").x < wrist.x);
+});
+
+test("wrist-only blade follows movement, ignores invalid elbows, and resets across tracking gaps", () => {
+  const raw = (x: number) => [{ name: "left_wrist", x, y: 0.5, score: 1 }];
+  const a = saberInput(raw(0.7), 1);
+  const b = saberInput(raw(0.66), 1.033, a);
+  const rest = saberInput(raw(0.66), 1.033);
+  assert.ok(
+    bladeTip(b, "left").x - b.points.left_wrist.x <
+      bladeTip(rest, "left").x - rest.points.left_wrist.x,
+  );
+  assert.deepEqual(
+    saberInput(raw(0.66), 2, b).saberTips,
+    saberInput(raw(0.66), 2).saberTips,
+  );
+  assert.deepEqual(
+    saberInput(
+      [...raw(0.66), { name: "left_elbow", x: NaN, y: 0.6, score: 1 }],
+      1,
+    ).saberTips,
+    saberInput(raw(0.66), 1).saberTips,
+  );
+});
+
+test("angled blade body can cut while its wrist and tip both miss; empty upright space cannot", () => {
+  const tilted = (time: number, x: number) => {
+    const s = sample(time, x, 0.1);
+    s.saberTips = { left: saberTip(s.points.left_wrist, { x: 1, y: 0 }) };
+    return s;
+  };
+  const e = { ...target, target: { x: 0, y: 0.1, radius: 0.02 } };
+  assert.notEqual(
+    saberCrossing(tilted(0.95, -0.25), tilted(1.05, -0.15), e),
+    null,
+  );
+  assert.equal(
+    saberCrossing(tilted(0.95, -0.1), tilted(1.05, 0.1), {
+      ...e,
+      target: { x: 0, y: 0.35, radius: 0.02 },
+    }),
+    null,
+  );
+});
+
+test("blade rotation sweeps the interior and diagonal note corners use the rotated box", () => {
+  const a = sample(0.95, -0.02, 0),
+    b = sample(1.05, 0.02, 0);
+  a.saberTips = { left: saberTip(a.points.left_wrist, { x: -1, y: 1 }) };
+  b.saberTips = { left: saberTip(b.points.left_wrist, { x: 1, y: 1 }) };
+  assert.notEqual(
+    saberCrossing(a, b, { ...target, target: { x: 0, y: 0.2, radius: 0.01 } }),
+    null,
+  );
+  const side = {
+    ...target,
+    direction: [1, 1] as [number, number],
+    target: { x: 0, y: 0, radius: 0.1 },
+  };
+  const p = sample(0.95, -0.11, 0.11),
+    q = sample(1.05, -0.09, 0.13);
+  p.saberTips = { left: saberTip(p.points.left_wrist, { x: -1, y: 1 }) };
+  q.saberTips = { left: saberTip(q.points.left_wrist, { x: -1, y: 1 }) };
+  assert.equal(saberCrossing(p, q, side), null);
 });

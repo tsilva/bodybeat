@@ -9,6 +9,10 @@ import type {
 import { segmentCrossing } from "./input.ts";
 
 export const SABER_LENGTH = 0.36;
+export const PLAY_SCALE = 2.5;
+export function blockAngle(e: GameEvent) {
+  return Math.atan2(e.direction?.[1] ?? 1, e.direction?.[0] ?? 0) - Math.PI / 2;
+}
 export const SABER_MAPPING: Calibration = {
   centerX: 0.5,
   centerY: 0.55,
@@ -27,7 +31,11 @@ export function recentHandSamples(samples: InputSample[], arm: Arm) {
   return samples.slice(start);
 }
 /** Stable mirrored screen mapping. No body measurements or automatic sensitivity changes. */
-export function saberInput(raw: Landmark[], time: number): InputSample {
+export function saberInput(
+  raw: Landmark[],
+  time: number,
+  previous: InputSample | null = null,
+): InputSample {
   const points = Object.fromEntries(
     raw.map((p) => [
       p.name,
@@ -52,10 +60,52 @@ export function saberInput(raw: Landmark[], time: number): InputSample {
     );
   };
   const validArms = { left: tracked("left"), right: tracked("right") };
+  const saberTips: Partial<Record<Arm, Point>> = {};
+  for (const arm of ["left", "right"] as const) {
+    const wrist = points[`${arm}_wrist`];
+    if (!validArms[arm] || !wrist) continue;
+    const elbow = points[`${arm}_elbow`];
+    const dt = previous ? time - previous.time : 0;
+    const continuous =
+      previous && wristTracked(previous, arm) && dt > 0 && dt <= 0.18;
+    const prior = continuous ? previous.points[`${arm}_wrist`] : null;
+    // Arm direction is a visual estimate, not measured wrist rotation. Missing
+    // elbows never invalidate a hand: wrist travel gives a trailing blade instead.
+    let dx = arm === "left" ? -0.28 : 0.28;
+    let dy = 1;
+    if (
+      elbow?.score >= 0.5 &&
+      Number.isFinite(elbow.x) &&
+      Number.isFinite(elbow.y) &&
+      Math.hypot(wrist.x - elbow.x, wrist.y - elbow.y) > 0.08
+    ) {
+      dx = wrist.x - elbow.x;
+      dy = wrist.y - elbow.y;
+    } else if (prior) {
+      dx -= Math.max(-1.2, Math.min(1.2, ((wrist.x - prior.x) / dt) * 0.15));
+      dy -= Math.max(-0.4, Math.min(0.4, ((wrist.y - prior.y) / dt) * 0.1));
+    }
+    let angle = Math.atan2(dx, dy);
+    const oldTip = continuous ? previous.saberTips?.[arm] : null;
+    if (oldTip && prior) {
+      const oldAngle = Math.atan2(oldTip.x - prior.x, oldTip.y - prior.y);
+      const delta = Math.atan2(
+        Math.sin(angle - oldAngle),
+        Math.cos(angle - oldAngle),
+      );
+      const change = delta * (1 - Math.exp(-dt / 0.035));
+      angle = oldAngle + Math.max(-12 * dt, Math.min(12 * dt, change));
+    }
+    saberTips[arm] = saberTip(wrist, {
+      x: Math.sin(angle),
+      y: Math.cos(angle),
+    });
+  }
   return {
     time,
     points,
     validArms,
+    saberTips,
     valid: validArms.left || validArms.right,
     confidence: Math.min(
       points.left_wrist?.score ?? 0,
@@ -64,10 +114,69 @@ export function saberInput(raw: Landmark[], time: number): InputSample {
     torsoX: 0,
   };
 }
-export function saberTip(base: Point): Point {
-  return { ...base, y: base.y + SABER_LENGTH };
+export function saberTip(base: Point, direction = { x: 0, y: 1 }): Point {
+  const length = Math.hypot(direction.x, direction.y) || 1;
+  return {
+    ...base,
+    x: base.x + (direction.x / length) * SABER_LENGTH,
+    y: base.y + (direction.y / length) * SABER_LENGTH,
+  };
 }
-/** Swept upright blade against a target box, using the exact geometry drawn on stage. */
+export function bladeTip(sample: InputSample, arm: Arm): Point {
+  return sample.saberTips?.[arm] ?? saberTip(sample.points[`${arm}_wrist`]);
+}
+/** Earliest contact of a linearly swept blade with an axis-aligned target box.
+ * Contact starts at a blade endpoint or when the blade touches a box corner.
+ * The latter is quadratic in time; checking just the tip would miss body cuts.
+ */
+function bladeContact(p: Point, q: Point, r: Point, s: Point, e: GameEvent) {
+  if (segmentCrossing(p, r, e.target) !== null) return 0;
+  const candidates: number[] = [];
+  for (const [a, b] of [
+    [p, q],
+    [r, s],
+  ]) {
+    const t = segmentCrossing(a, b, e.target);
+    if (t !== null) candidates.push(t);
+  }
+  const cross = (ax: number, ay: number, bx: number, by: number) =>
+    ax * by - ay * bx;
+  const vx = q.x - p.x,
+    vy = q.y - p.y;
+  const dx = r.x - p.x,
+    dy = r.y - p.y;
+  const ux = s.x - q.x - dx,
+    uy = s.y - q.y - dy;
+  for (const sx of [-1, 1])
+    for (const sy of [-1, 1]) {
+      const cx = e.target.x + sx * e.target.radius - p.x;
+      const cy = e.target.y + sy * e.target.radius - p.y;
+      const a = -cross(ux, uy, vx, vy);
+      const b = cross(ux, uy, cx, cy) - cross(dx, dy, vx, vy);
+      const c = cross(dx, dy, cx, cy);
+      const roots: number[] = [];
+      if (Math.abs(a) < 1e-10) {
+        if (Math.abs(b) > 1e-10) roots.push(-c / b);
+      } else {
+        const disc = b * b - 4 * a * c;
+        if (disc >= 0) {
+          const root = Math.sqrt(disc);
+          roots.push((-b - root) / (2 * a), (-b + root) / (2 * a));
+        }
+      }
+      for (const t of roots) {
+        if (t < 0 || t > 1) continue;
+        const bx = dx + ux * t,
+          by = dy + uy * t;
+        const norm = bx * bx + by * by;
+        const along = ((cx - vx * t) * bx + (cy - vy * t) * by) / norm;
+        if (norm > 1e-12 && along >= -1e-8 && along <= 1 + 1e-8)
+          candidates.push(t);
+      }
+    }
+  return candidates.length ? Math.min(...candidates) : null;
+}
+/** Swept rotating blade against the same target box drawn on stage. */
 export function saberCrossing(
   a: InputSample,
   b: InputSample,
@@ -95,12 +204,21 @@ export function saberCrossing(
       0.4
   )
     return null;
-  // A moving vertical segment intersects when its base enters this expanded box.
-  const fraction = segmentCrossing(p, q, {
-    ...e.target,
-    y: e.target.y - SABER_LENGTH / 2,
-    radiusY: e.target.radius + SABER_LENGTH / 2,
-  });
+  const angle = -blockAngle(e),
+    cos = Math.cos(angle),
+    sin = Math.sin(angle);
+  const local = (v: Point): Point => {
+    const x = v.x - e.target.x,
+      y = v.y - e.target.y;
+    return { x: x * cos - y * sin, y: x * sin + y * cos, score: v.score };
+  };
+  const fraction = bladeContact(
+    local(p),
+    local(q),
+    local(bladeTip(a, e.arm)),
+    local(bladeTip(b, e.arm)),
+    { ...e, target: { ...e.target, x: 0, y: 0 } },
+  );
   return fraction === null ? null : a.time + (b.time - a.time) * fraction;
 }
 export class SaberWarmup {

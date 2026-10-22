@@ -27,21 +27,21 @@ Desktop/laptop requirements: a functioning WebGPU adapter **including inside mod
 
 ## Architecture
 
-| Module                       | Responsibility                                                         |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| `src/services/session.ts`    | State transitions, count-ins, recovery, lifecycle, UI snapshots        |
-| `src/services/camera.ts`     | Permission, stream, frame timestamps, one-in-flight delivery           |
-| `src/workers/pose.worker.ts` | WebGPU initialization, MoveNet warmup/inference, resource disposal     |
-| `src/core/sabers.ts`         | Fixed wrist mapping, shared blade geometry, practice progression       |
-| `src/core/input.ts`          | Shared intersection primitives and legacy recognition helpers          |
-| `src/services/audio.ts`      | Decoded music, authoritative clock, pause/resume, quiet effects        |
-| `src/core/engine.ts`         | Scheduling, bounded judgments, combo/score, completion                 |
-| `src/render/stage.ts`        | Three.js WebGL2 stage, slice targets, sabers, trails and hit feedback  |
-| `src/core/content.ts`        | Manifest/map schema checks and audio fingerprint validation            |
-| `src/services/store.ts`      | IndexedDB settings, optional saber timing and versioned personal bests |
-| `src/App.tsx`                | React menus, warmup coaching, results and diagnostics                  |
+| Module                       | Responsibility                                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| `src/services/session.ts`    | State transitions, count-ins, recovery, lifecycle, UI snapshots                                |
+| `src/services/camera.ts`     | Permission, stream, frame timestamps, one-in-flight delivery                                   |
+| `src/workers/pose.worker.ts` | WebGPU initialization, MoveNet warmup/inference, resource disposal                             |
+| `src/core/sabers.ts`         | Fixed wrist mapping, estimated blade angles, continuous blade collisions, practice progression |
+| `src/core/input.ts`          | Shared intersection primitives and legacy recognition helpers                                  |
+| `src/services/audio.ts`      | Decoded music, authoritative clock, pause/resume, quiet effects                                |
+| `src/core/engine.ts`         | Scheduling, bounded judgments, combo/score, completion                                         |
+| `src/render/stage.ts`        | Three.js WebGL2 stage, slice targets, sabers, trails and hit feedback                          |
+| `src/core/content.ts`        | Manifest/map schema checks and audio fingerprint validation                                    |
+| `src/services/store.ts`      | IndexedDB settings, optional saber timing and versioned personal bests                         |
+| `src/App.tsx`                | React menus, warmup coaching, results and diagnostics                                          |
 
-Per-frame recognition and rendering live outside React. UI snapshots update at approximately 8 Hz. The controls do not learn or persist body geometry. Optional timing is stored separately under `timing:sabers-v1`. Personal best keys include track ID, track version and difficulty. Ending/retrying releases the camera and worker; leaving the app disposes audio, graphics, listeners and animation work. Storage failures are reported without blocking play.
+Per-frame recognition and rendering live outside React. UI snapshots update at approximately 8 Hz. The controls do not learn or persist body geometry. Optional elbow landmarks estimate the blade angle; wrist-only input uses a movement-based fallback. The interpreter stores blade tips on each input sample so rendering and continuous collision use the same endpoints. Cube faces and scoring use the same uniform interaction-plane scale; diagonal cubes have oriented hit boxes. `src/render/blocks.ts` builds beveled cubes and clipped cut fragments. Targets retain their volume as they pass the hit plane. Successful cuts use a short synthesized noise slice with a low impact tone. The block visual reference is [Beat Saber’s official note-placement image](https://beatsaber.com/documentation/placing-notes/images/2.jpg); the geometry, materials, markings and sound are implemented locally, without game asset files. Short fading ribbons record base/tip sweeps and respect reduced motion/effects. Optional timing is stored separately under `timing:sabers-v1`. Personal best keys include track ID, track version and difficulty. Ending/retrying releases the camera and worker; leaving the app disposes audio, graphics, listeners and animation work. Storage failures are reported without blocking play.
 
 ## End-to-end regression checks
 
@@ -49,7 +49,7 @@ Per-frame recognition and rendering live outside React. UI snapshots update at a
 
 ## Music, maps and models
 
-**Neon Pulse is an original, deterministic instrumental development demo generated locally by `scripts/generate-track.py`. It is not Suno-generated and is not the proposed final soundtrack.** It is 72 seconds, mono PCM WAV at 22,050 Hz, with fixed 120 BPM percussion, bass, arpeggios and pads. Maps are authored as repeating choreographed phrases against this exact rendered audio. Easy has 56 slices; Normal has 112 slices. The version 2.0.0 maps replace pose/lean challenges while preserving the exact original delivery audio. All assets and JSON are versioned in `public/content/neon-pulse/`.
+**Neon Pulse is an original, deterministic instrumental development demo generated locally by `scripts/generate-track.py`. It is not Suno-generated and is not the proposed final soundtrack.** It is 72 seconds, mono PCM WAV at 22,050 Hz, with fixed 120 BPM percussion, bass, arpeggios and pads. Maps are authored as repeating choreographed phrases against this exact rendered audio. Easy has 56 slices; Normal has 112 slices. The version 3.0.0 package preserves the slice choreography and exact original delivery audio while separating best scores for rotating-blade/oriented-cube scoring. All assets and JSON are versioned in `public/content/neon-pulse/`.
 
 ```sh
 pnpm prepare:track  # deterministic; overwrites only the demo package

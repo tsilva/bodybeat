@@ -28,7 +28,7 @@ for bar in range(18):
 pcm=array.array('h',(int(math.tanh(s)*26000*min(1,i/sr/1.5,(duration-i/sr)/2)) for i,s in enumerate(samples)))
 with wave.open(str(out/'neon-pulse.wav'),'wb') as w:w.setnchannels(1);w.setsampwidth(2);w.setframerate(sr);w.writeframes(pcm.tobytes())
 fingerprint=hashlib.sha256((out/'neon-pulse.wav').read_bytes()).hexdigest()
-manifest={'schemaVersion':1,'id':'neon-pulse','title':'Neon Pulse','artist':'Bodybeat Studio · instrumental demo','version':'2.0.0','duration':duration,'bpm':120,'audio':'neon-pulse.wav','audioSha256':fingerprint,'artwork':'artwork.svg','demo':True,'maps':{'easy':'easy.json','normal':'normal.json'},'sections':[{'time':t,'name':n} for t,n in [(0,'Arrival'),(4,'Find your rhythm'),(16,'Build'),(32,'The drop'),(48,'Breathe'),(56,'One more time'),(68,'Afterglow')]]}
+manifest={'schemaVersion':1,'id':'neon-pulse','title':'Neon Pulse','artist':'Bodybeat Studio · instrumental demo','version':'3.0.0','duration':duration,'bpm':120,'audio':'neon-pulse.wav','audioSha256':fingerprint,'artwork':'artwork.svg','demo':True,'maps':{'easy':'easy.json','normal':'normal.json'},'sections':[{'time':t,'name':n} for t,n in [(0,'Arrival'),(4,'Find your rhythm'),(16,'Build'),(32,'The drop'),(48,'Breathe'),(56,'One more time'),(68,'Afterglow')]]}
 (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 for difficulty in ['easy','normal']:
     events=[]

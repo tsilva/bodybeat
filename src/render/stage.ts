@@ -5,10 +5,20 @@ import type {
   InputSample,
   Settings,
 } from "../core/types.ts";
-import { SABER_LENGTH, saberTip, wristTracked } from "../core/sabers.ts";
+import {
+  SABER_LENGTH,
+  PLAY_SCALE,
+  bladeTip,
+  wristTracked,
+} from "../core/sabers.ts";
 import type { GameEngine } from "../core/engine.ts";
-const LIME = 0xc8ff7a,
-  PINK = 0xdf9aff;
+import {
+  createBlock,
+  splitBlock,
+  LEFT_COLOR,
+  RIGHT_COLOR,
+  saberColor,
+} from "./blocks.ts";
 export class StageRenderer {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
@@ -20,8 +30,13 @@ export class StageRenderer {
   skeleton: THREE.LineSegments;
   sabers: THREE.Group[] = [];
   lastInput = [0, 0];
-  trails: THREE.Line[] = [];
-  history: THREE.Vector3[][] = [[], []];
+  trails: THREE.Mesh[] = [];
+  history: { base: THREE.Vector3; tip: THREE.Vector3; time: number }[][] = [
+    [],
+    [],
+  ];
+  lastSample: InputSample | null = null;
+  cutAngles = [0, 0];
   settings: Settings;
   ring: THREE.Mesh;
   halo: THREE.Mesh;
@@ -45,11 +60,12 @@ export class StageRenderer {
       powerPreference: "high-performance",
     });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    this.renderer.localClippingEnabled = true;
     this.renderer.setClearColor(0x0b0918, 0);
     root.appendChild(this.renderer.domElement);
     this.scene.fog = new THREE.FogExp2(0x100d24, 0.028);
-    this.camera.position.set(0, 3.4, 9.4);
-    this.camera.lookAt(0, 1.7, -9);
+    this.camera.position.set(0, 2.7, 7.2);
+    this.camera.lookAt(0, 2.2, -9);
     this.scene.add(new THREE.AmbientLight(0x8a71bc, 2));
     this.beatLight = new THREE.PointLight(0xc8ff7a, 15, 25);
     this.beatLight.position.set(0, 4, -6);
@@ -74,7 +90,9 @@ export class StageRenderer {
     for (const side of [-1, 1]) {
       const rail = new THREE.Mesh(
         new THREE.BoxGeometry(0.035, 0.035, 39),
-        new THREE.MeshBasicMaterial({ color: side < 0 ? LIME : PINK }),
+        new THREE.MeshBasicMaterial({
+          color: side < 0 ? LEFT_COLOR : RIGHT_COLOR,
+        }),
       );
       rail.position.set(side * 3.45, -0.48, -15);
       this.scene.add(rail);
@@ -175,8 +193,8 @@ export class StageRenderer {
     this.skeleton.visible = false;
     for (let i = 0; i < 2; i++) {
       const saber = new THREE.Group(),
-        color = i ? PINK : LIME;
-      const length = SABER_LENGTH * 2.2;
+        color = i ? RIGHT_COLOR : LEFT_COLOR;
+      const length = SABER_LENGTH * PLAY_SCALE;
       const glow = new THREE.Mesh(
         new THREE.CylinderGeometry(0.065, 0.065, length, 12),
         new THREE.MeshBasicMaterial({
@@ -211,14 +229,20 @@ export class StageRenderer {
       saber.visible = false;
       this.scene.add(saber);
       this.sabers.push(saber);
-      const trail = new THREE.Line(
+      const trail = new THREE.Mesh(
         new THREE.BufferGeometry(),
-        new THREE.LineBasicMaterial({
-          color: i ? PINK : LIME,
+        new THREE.MeshBasicMaterial({
+          color: i ? RIGHT_COLOR : LEFT_COLOR,
           transparent: true,
-          opacity: 0.45,
+          opacity: 0.28,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          depthTest: false,
+          vertexColors: true,
         }),
       );
+      trail.renderOrder = 9;
       this.scene.add(trail);
       this.trails.push(trail);
     }
@@ -260,6 +284,7 @@ export class StageRenderer {
     this.feedback = [];
     this.sabers.forEach((w) => (w.visible = false));
     this.lastInput = [0, 0];
+    this.lastSample = null;
     this.history = [[], []];
     this.trails.forEach((t) => {
       t.geometry.dispose();
@@ -276,7 +301,7 @@ export class StageRenderer {
     this.camera.updateProjectionMatrix();
   }
   point(x: number, y: number, z = 1.3) {
-    return new THREE.Vector3(x * 2.65, y * 2.2 + 1.7, z);
+    return new THREE.Vector3(x * PLAY_SCALE, y * PLAY_SCALE + 1.7, z);
   }
   ghost() {
     const p = {
@@ -327,16 +352,65 @@ export class StageRenderer {
       }
       this.lastInput[i] = performance.now();
       // Use the scoring position directly: the visible blade and hit geometry agree.
-      this.sabers[i].position.copy(this.point(p.x, p.y));
-      const tip = saberTip(p),
-        history = this.history[i];
-      history.push(this.point(tip.x, tip.y));
-      if (history.length > 8) history.shift();
-      this.trails[i].geometry.dispose();
-      this.trails[i].geometry = new THREE.BufferGeometry().setFromPoints(
-        this.settings.reducedMotion ? [] : history,
+      const base = this.point(p.x, p.y),
+        t = bladeTip(sample, side);
+      const tip = this.point(t.x, t.y),
+        direction = tip.clone().sub(base);
+      this.sabers[i].position.copy(base);
+      this.sabers[i].quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        direction.clone().normalize(),
       );
+      this.sabers[i].scale.y = direction.length() / (SABER_LENGTH * PLAY_SCALE);
+      const prior = this.lastSample?.points[`${side}_wrist`];
+      const continuous =
+        this.lastSample &&
+        sample.time > this.lastSample.time &&
+        sample.time - this.lastSample.time <= 0.18 &&
+        wristTracked(this.lastSample, side);
+      if (!continuous) this.history[i] = [];
+      else if (prior && Math.hypot(p.x - prior.x, p.y - prior.y) > 0.006)
+        this.cutAngles[i] = Math.atan2(p.y - prior.y, p.x - prior.x);
+      const history = this.history[i];
+      history.push({ base, tip, time: performance.now() });
+      this.history[i] = history
+        .filter((v) => performance.now() - v.time < 130)
+        .slice(-8);
     });
+    this.lastSample = sample;
+  }
+  drawTrails(now: number) {
+    for (let i = 0; i < 2; i++) {
+      const history = (this.history[i] = this.history[i].filter(
+        (v) => now - v.time < 130,
+      ));
+      const positions: number[] = [],
+        colors: number[] = [];
+      if (!this.settings.reducedMotion && !this.settings.reducedEffects)
+        for (let j = 1; j < history.length; j++) {
+          const a = history[j - 1],
+            b = history[j];
+          for (const [point, time] of [
+            [a.base, a.time],
+            [a.tip, a.time],
+            [b.tip, b.time],
+            [a.base, a.time],
+            [b.tip, b.time],
+            [b.base, b.time],
+          ] as const) {
+            positions.push(...point.toArray());
+            const intensity = Math.max(0, 1 - (now - time) / 130);
+            colors.push(intensity, intensity, intensity);
+          }
+        }
+      this.trails[i].geometry.dispose();
+      this.trails[i].geometry = new THREE.BufferGeometry()
+        .setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(positions, 3),
+        )
+        .setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    }
   }
   load(map: Beatmap) {
     for (const target of this.targets.values()) {
@@ -362,54 +436,17 @@ export class StageRenderer {
   }
   target(e: GameEvent) {
     const group = new THREE.Group();
-    const color = e.arm === "left" ? LIME : e.arm === "right" ? PINK : 0xe5d3fa;
+    const color =
+      e.arm === "left"
+        ? LEFT_COLOR
+        : e.arm === "right"
+          ? RIGHT_COLOR
+          : 0xe5d3fa;
     if (e.mechanic === "sweep") {
-      const frame = new THREE.Mesh(
-        new THREE.BoxGeometry(
-          e.target.radius * 5.3,
-          e.target.radius * 4.4,
-          0.16,
-        ),
-        new THREE.MeshStandardMaterial({
-          color,
-          emissive: color,
-          emissiveIntensity: 0.4,
-          metalness: 0.35,
-          roughness: 0.3,
-        }),
-      );
-      group.add(frame);
-      const inner = new THREE.Mesh(
-        new THREE.PlaneGeometry(
-          e.target.radius * 5.3 - 0.12,
-          e.target.radius * 4.4 - 0.12,
-        ),
-        new THREE.MeshBasicMaterial({ color: 0x1b192a }),
-      );
-      inner.position.z = 0.09;
-      group.add(inner);
-      const arrow = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.68, 0.68),
-        new THREE.MeshBasicMaterial({
-          map: this.texture("➜", e.arm === "left" ? "#d2ff94" : "#e4b1ff"),
-          transparent: true,
-        }),
-      );
-      arrow.position.z = 0.105;
-      arrow.rotation.z = Math.atan2(
-        e.direction?.[1] ?? 0,
-        e.direction?.[0] ?? 1,
-      );
-      group.add(arrow);
-      const label = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.5, 0.5),
-        new THREE.MeshBasicMaterial({
-          map: this.texture(e.arm === "left" ? "L" : "R", "#f6eeff"),
-          transparent: true,
-        }),
-      );
-      label.position.set(0, -0.95, 0);
-      group.add(label);
+      const block = createBlock(e);
+      this.scene.add(block);
+      this.targets.set(e.id, block);
+      return block;
     } else {
       const geo =
         e.mechanic === "pose"
@@ -456,24 +493,16 @@ export class StageRenderer {
     this.hitTime = now;
     this.hitKind = e.mechanic;
     if (this.settings.reducedEffects) return;
-    const group = new THREE.Group(),
-      color = e.arm === "left" ? LIME : e.arm === "right" ? PINK : 0xe4bcff;
-    group.position.copy(this.point(e.target.x, e.target.y, 1.35));
+    let group = new THREE.Group();
+    const color = saberColor(e.arm);
+    let angle = Math.atan2(e.direction?.[1] ?? 0, e.direction?.[0] ?? 1);
     if (e.mechanic === "sweep") {
-      const angle = Math.atan2(e.direction?.[1] ?? 0, e.direction?.[0] ?? 1);
-      group.rotation.z = angle;
-      for (const side of [-1, 1]) {
-        const piece = new THREE.Mesh(
-          new THREE.BoxGeometry(0.8, 0.32, 0.08),
-          new THREE.MeshBasicMaterial({
-            color,
-            transparent: true,
-            opacity: 0.95,
-          }),
-        );
-        piece.position.y = side * 0.15;
-        group.add(piece);
-      }
+      angle = this.cutAngles[e.arm === "left" ? 0 : 1];
+      const block = this.targets.get(e.id);
+      if (!block) return;
+      group = splitBlock(block, angle);
+      group.position.copy(block.position);
+      block.visible = false;
     } else {
       const wave = new THREE.Mesh(
         new THREE.TorusGeometry(
@@ -485,13 +514,14 @@ export class StageRenderer {
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8 }),
       );
       group.add(wave);
+      group.position.copy(this.point(e.target.x, e.target.y, 1.35));
     }
     this.scene.add(group);
     this.feedback.push({
       object: group,
       start: now,
       kind: e.mechanic,
-      direction: e.direction ?? [1, 0],
+      direction: [Math.cos(angle), Math.sin(angle)],
     });
   }
   render(
@@ -506,6 +536,7 @@ export class StageRenderer {
       if (this.frameTimes.length > 240) this.frameTimes.shift();
     }
     this.lastFrame = perf;
+    this.drawTrails(perf);
     this.sabers.forEach((s, i) => {
       if (perf - this.lastInput[i] > 250) {
         s.visible = false;
@@ -532,13 +563,19 @@ export class StageRenderer {
         }
         target ??= this.target(e);
         target.visible = true;
-        target.position.copy(this.point(e.target.x, e.target.y, 1.3 - dt * 8));
+        // The note's front face meets the saber plane at its scheduled beat.
+        const depth = e.mechanic === "sweep" ? e.target.radius * PLAY_SCALE : 0;
+        target.position.copy(
+          this.point(e.target.x, e.target.y, 1.3 - depth - dt * 8),
+        );
         if (e.mechanic === "pose") {
           target.position.x = 0;
           target.position.y = 2.1;
         }
         if (e.mechanic === "lean") target.position.y = 1.5;
-        target.scale.setScalar(dt < 0 ? Math.max(0.1, 1 + dt) : 1);
+        target.scale.setScalar(
+          e.mechanic === "sweep" ? 1 : dt < 0 ? Math.max(0.1, 1 + dt) : 1,
+        );
       }
     if (!active && !this.map) {
       this.ring.rotation.z = this.settings.reducedMotion
@@ -548,24 +585,47 @@ export class StageRenderer {
     for (let i = this.feedback.length - 1; i >= 0; i--) {
       const fx = this.feedback[i],
         age = now - fx.start,
-        life = fx.kind === "pose" ? 0.55 : 0.32;
+        life = fx.kind === "pose" ? 0.55 : 0.45;
       if (age > life || age < 0) {
         this.scene.remove(fx.object);
         this.disposeObject(fx.object);
         this.feedback.splice(i, 1);
         continue;
       }
-      fx.object.children.forEach((child, index) => {
-        const mesh = child as THREE.Mesh;
-        (mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(
-          0,
-          1 - age / life,
-        );
+      fx.object.children.forEach((child) => {
+        const opacity = Math.max(0, 1 - age / life);
+        child.traverse((o) => {
+          if (o instanceof THREE.Mesh)
+            (o.material as THREE.MeshBasicMaterial).opacity = opacity;
+        });
         if (fx.kind === "sweep" && !this.settings.reducedMotion) {
-          mesh.position.y = (index ? 1 : -1) * (0.15 + age * 1.8);
-          mesh.rotation.z = (index ? 1 : -1) * age * 0.6;
+          const side = child.userData.side as number;
+          child.position.set(
+            -fx.direction[1] * side * age * 2,
+            fx.direction[0] * side * age * 2 - age * age * 5,
+            age * 1.4,
+          );
+          child.rotation.z = side * age * 1.3;
+          child.rotation.x = side * age;
         } else if (!this.settings.reducedMotion)
-          mesh.scale.setScalar(1 + age * 4);
+          child.scale.setScalar(1 + age * 4);
+        if (fx.kind === "sweep") {
+          child.updateWorldMatrix(true, true);
+          const cutPlane = child.userData.cutPlane as THREE.Plane;
+          cutPlane.setFromNormalAndCoplanarPoint(
+            child.userData.localNormal,
+            new THREE.Vector3(),
+          );
+          cutPlane.applyMatrix4(child.matrixWorld);
+          const cap = child.children[1] as THREE.Mesh<
+            THREE.PlaneGeometry,
+            THREE.MeshBasicMaterial
+          >;
+          cap.material.clippingPlanes?.forEach((p, j) => {
+            p.set(cap.userData.clipNormals[j], cap.userData.clipWidth);
+            p.applyMatrix4(child.matrixWorld);
+          });
+        }
       });
     }
     this.renderer.render(this.scene, this.camera);

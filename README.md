@@ -32,9 +32,11 @@ Choose **Take a look at the stage** to watch the full 72-second Neon Pulse demo 
 ## Play
 
 1. Press **Play**, allow the camera, and keep both hands visible. Headphones and a clear, well-lit space help.
-2. Slice the practice arrows in their shown directions: **lime is your left hand; lilac is your right**. Land three cuts per hand; practice has no score or time limit.
+2. Slice the practice arrows in their shown directions: **red is your left hand; blue is your right**. Land three cuts per hand; practice has no score or time limit.
 3. After six cuts and stable tracking, a three-second count-in starts the song automatically. No body calibration, grip gesture, or wrist rotation is required.
 4. Finish the track to see accuracy, judgments, maximum combo, and your personal best. First play uses Easy; choose Normal after a run, or retry with fresh practice.
+
+The solid red/blue blocks have white direction wedges. Sabers tilt with your visible forearms, or lean with wrist movement when elbows are unavailable, and leave short swing trails. This is an arm-motion estimate, not precise wrist-rotation tracking; no calibration or special grip is needed.
 
 Press **Escape** to pause. If wrist tracking stays unavailable, the game pauses and preserves your combo. Targets affected by tracking uncertainty are left unjudged. Settings provide reduced motion/effects, optional camera preview, volume, diagnostics, and optional timing adjustment.
 

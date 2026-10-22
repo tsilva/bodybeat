@@ -48,7 +48,10 @@ class SyntheticCamera implements CameraPort {
       left_hip: { x: 0.56, y: 0.63 },
       right_hip: { x: 0.44, y: 0.63 },
     };
-    if (["auto", "left-lost", "right-lost"].includes(this.mode) && c?.engine) {
+    if (
+      ["auto", "auto-arms", "left-lost", "right-lost"].includes(this.mode) &&
+      c?.engine
+    ) {
       const now =
         c.view.state === "warmup"
           ? performance.now() / 1000 - c.practiceOrigin
@@ -90,6 +93,17 @@ class SyntheticCamera implements CameraPort {
       }
       for (const [name, p] of Object.entries(points))
         raw[name] = { x: 0.5 - p.x * 0.45, y: 0.55 - p.y * 0.45 };
+      if (this.mode === "auto-arms")
+        for (const arm of ["left", "right"] as const) {
+          const wrist = points[`${arm}_wrist`];
+          const angle =
+            Math.sin(performance.now() / 450 + (arm === "left" ? 0 : Math.PI)) *
+            0.85;
+          raw[`${arm}_elbow`] = {
+            x: 0.5 - (wrist.x - Math.sin(angle) * 0.3) * 0.45,
+            y: 0.55 - (wrist.y - Math.cos(angle) * 0.3) * 0.45,
+          };
+        }
     }
     const landmarks: Landmark[] = Object.entries(raw).map(([name, p]) => ({
       name,
@@ -102,8 +116,14 @@ class SyntheticCamera implements CameraPort {
           : 1,
     }));
     this.onPose?.({
-      landmarks: ["auto", "left-lost", "right-lost"].includes(this.mode)
-        ? landmarks.filter((p) => p.name.endsWith("wrist"))
+      landmarks: ["auto", "auto-arms", "left-lost", "right-lost"].includes(
+        this.mode,
+      )
+        ? landmarks.filter(
+            (p) =>
+              p.name.endsWith("wrist") ||
+              (this.mode === "auto-arms" && p.name.endsWith("elbow")),
+          )
         : landmarks,
       timestamp: performance.now(),
       latency: 0,
@@ -116,6 +136,7 @@ const actions = document.getElementById("fixture-actions")!;
 for (const [label, mode] of [
   ["Neutral", "neutral"],
   ["Auto slicing", "auto"],
+  ["Auto slicing + arm angles", "auto-arms"],
   ["Left hand lost", "left-lost"],
   ["Right hand lost", "right-lost"],
   ["Low confidence", "lost"],

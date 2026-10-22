@@ -290,6 +290,7 @@ export class SessionController {
       packet.landmarks,
       songTime -
         (this.view.state === "warmup" ? 0 : this.calibration.timingMs / 1000),
+      this.sample,
     );
     const fresh =
       now - packet.timestamp <= MAX_SAMPLE_AGE * 1000 &&

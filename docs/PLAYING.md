@@ -5,15 +5,15 @@ This reference describes the calibration-free slicing controls. For installation
 ## Play
 
 1. Press **Play** and allow the camera. The local model and music load once before practice.
-2. Move both hands where the camera can see them. Lime L follows your left wrist; lilac R follows your right. There are no head/hip/foot visibility requirements, pose holds, reach measurements or calibration screens. The model still benefits from a clear view of your upper body.
+2. Move both hands where the camera can see them. Red L follows your left wrist; blue R follows your right. There are no head/hip/foot visibility requirements, pose holds, reach measurements or calibration screens. The model still benefits from a clear view of your upper body.
 3. Slice the matching warmup arrow in its shown direction. Land **three cuts per hand**. Practice has no score, misses, time limit or saved personal best; standing still cannot complete it.
 4. After six cuts and fresh stable tracking, the scored song starts automatically with a three-second count-in. The mapping and sensitivity remain fixed. First play defaults to Easy; choose Normal from song selection after a run.
 
-Blades stay upright and extend visibly from each wrist. Slice with your arms; no finger gesture, grip, wrist rotation or depth estimation is required. The entire visible blade is eligible to cut a target, using the same swept geometry as scoring. Both maps contain only slicing targets. Broad targets and relaxed timing make comfortable movements sufficient; speed adds no points bonus.
+Blades extend from each wrist and follow the visible elbow-to-wrist direction. With missing or unreliable elbows, blades use a relaxed outward angle and lean behind wrist movement. The angle is smoothed and resets across tracking gaps; wrist position itself is not delayed. This estimates arm direction, not independent wrist rotation. Slice with your arms; no finger gesture, grip, wrist rotation or depth estimation is required. The entire visible blade is eligible to cut a target, using the same swept geometry as scoring. Both maps contain only slicing targets. Broad targets and relaxed timing make comfortable movements sufficient; speed adds no points bonus.
 
 Press **Escape** or the pause button to pause, including during practice. Practice progress survives a pause; its motion history is cleared before resuming. Song resume uses a three-second count-in. A brief wrist-tracking gap hides that blade and leaves affected targets unjudged instead of creating misses; the other hand can keep cutting. If either wrist stays unavailable for 900 ms, music pauses and combo is preserved. Both wrists must return for 800 ms, with a fresh packet within 250 ms, before an automatic count-in. Recovery rewinds at most 500 ms; resolved targets remain resolved. Hiding the tab pauses immediately.
 
-Results show accuracy, judgment counts, maximum combo, tracking-unjudged targets, personal best and retry. The slice-only package is version **2.0.0**; scores are independent of earlier pose/lean maps. Retry starts a new unscored practice with a clean run score.
+Results show accuracy, judgment counts, maximum combo, tracking-unjudged targets, personal best and retry. The slice-only package is version **3.0.0**; scores are independent of earlier upright-blade and pose/lean versions. Retry starts a new unscored practice with a clean run score.
 
 Settings include reduced motion, reduced effects, optional camera preview, volume, diagnostics and an **optional** timing adjustment. Timing starts at 0 ms for this mode; old body-calibration geometry and offsets are ignored. Optional keyboard timing estimates audio/keyboard timing, not camera latency. Menus support mouse/keyboard, Escape and contained focus.
 
@@ -23,9 +23,11 @@ The decoded audio buffer is the song. Playback position comes from the `AudioCon
 
 The video-frame callback uses browser `captureTime` where exposed, otherwise `presentationTime`. Neither is universally a precise sensor exposure timestamp. The explicit fallback polls fresh video using requestAnimationFrame at at most 30 Hz; diagnostics identify it. One inference is allowed in flight: busy frames are skipped, ImageBitmaps are transferred and closed, and tensors are disposed. There is no inference queue.
 
-The fixed mirrored mapping is `x = (0.5 - cameraX) / 0.45`, `y = (0.55 - cameraY) / 0.45`. An upright blade extends 0.36 interaction units above the wrist. Only wrist confidence (≥0.35), finite in-frame coordinates and sample freshness determine control validity. Shoulders, elbows, head and hips never gate this mode. Rendering uses the same current base/tip positions as scoring; trails do not create hits.
+The fixed mirrored mapping is `x = (0.5 - cameraX) / 0.45`, `y = (0.55 - cameraY) / 0.45`. A blade extends 0.36 interaction units from the wrist at its estimated angle. Elbows can improve blade direction but never gate tracking or scoring. Only wrist confidence (≥0.35), finite in-frame coordinates and sample freshness determine control validity. Shoulders, elbows, head and hips never gate this mode. Rendering uses the same current base/tip positions as scoring; trails do not create hits.
 
-Cuts use swept blade/target-box intersection and interpolated crossing time, correct hand, direction cosine ≥0.4, ≥0.07 units of recent movement over 180 ms and a small per-sample noise floor. Stationary hands, jitter, stale packets and motion across tracking gaps cannot create hits. Simultaneous hand events are independent.
+Targets are solid beveled cubes, red for left and blue for right, with a white direction wedge; diagonal notes rotate as a whole. Successful cuts split the displayed cube along the stroke, expose a bright cut surface, and send its two halves apart. Short fading blade ribbons show recent swings. Reduced motion disables ribbons and fragment travel; reduced effects disables ribbons and cut fragments.
+
+Cuts use continuous swept rotating-blade/oriented-target-box intersection and interpolated crossing time, correct hand, direction cosine ≥0.4, ≥0.07 units of recent movement over 180 ms and a small per-sample noise floor. Stationary hands, jitter, stale packets and motion across tracking gaps cannot create hits. Simultaneous hand events are independent.
 
 Initial timing defaults (seconds; product defaults pending human tuning):
 

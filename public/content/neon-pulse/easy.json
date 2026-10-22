@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "audioSha256": "755bf1e4580f52284047d84c8a63d0b76cc0f26c874d5725b3805656f1bc96c4",
   "trackId": "neon-pulse",
-  "trackVersion": "2.0.0",
+  "trackVersion": "3.0.0",
   "difficulty": "easy",
   "controlMode": "sabers-v1",
   "events": [
