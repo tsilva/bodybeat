@@ -24,6 +24,17 @@ test("both complete maps bind to the delivered 72-second audio", () => {
     assert.equal(m.controlMode, "sabers-v1");
     assert.ok(m.events.every((e) => e.mechanic === "sweep"));
     assert.ok(m.events.at(-1)!.time < 72);
+    for (const arm of ["left", "right"] as const)
+      for (const vertical of [-1, 1])
+        assert.ok(
+          m.events.some(
+            (e) =>
+              e.arm === arm &&
+              e.direction?.[0] === 0 &&
+              e.direction?.[1] === vertical,
+          ),
+          `${d} needs ${arm} vertical ${vertical}`,
+        );
   }
 });
 test("audio replacement and wrong track versions invalidate old maps", () => {

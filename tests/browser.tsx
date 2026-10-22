@@ -70,11 +70,14 @@ class SyntheticCamera implements CameraPort {
           0.46 *
           Math.max(
             -1,
-            Math.min(1, (performance.now() - this.practiceStart - 400) / 400),
+            Math.min(
+              1,
+              (((performance.now() - this.practiceStart) % 1800) - 700) / 400,
+            ),
           );
         points[`${e.arm}_wrist`] = {
           x: e.target.x + e.direction![0] * distance,
-          y: e.target.y - SABER_LENGTH / 2,
+          y: e.target.y - SABER_LENGTH / 2 + e.direction![1] * distance,
         };
       } else if (c.view.state === "playing") {
         for (const e of c.engine.map.events.filter(

@@ -21,6 +21,7 @@ export type InputSample = {
   confidence: number;
   torsoX: number;
 };
+export type CutMotion = { direction: [number, number] };
 export type Region = { x: number; y: number; radius: number };
 export type GameEvent = {
   id: string;

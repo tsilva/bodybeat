@@ -58,3 +58,21 @@ test("cut fragments preserve the actual cube and glyph with independent resource
     );
   }
 });
+
+test("cut planes and fragment travel follow horizontal, vertical and diagonal strokes", async () => {
+  const { fragmentPosition } = await import("../render/blocks.ts");
+  for (const angle of [0, Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI / 4]) {
+    const direction: [number, number] = [Math.cos(angle), Math.sin(angle)];
+    const stroke = new THREE.Vector3(...direction, 0);
+    const fragments = splitBlock(createBlock(note), angle);
+    const age = 0.1;
+    for (const half of fragments.children) {
+      const normal = half.userData.localNormal as THREE.Vector3;
+      assert.ok(Math.abs(normal.dot(stroke)) < 1e-10);
+      const position = fragmentPosition(direction, half.userData.side, age);
+      position.y += age * age * 5; // Remove gravity to inspect the cut impulse.
+      assert.ok(position.dot(stroke) > 0.2);
+      assert.ok(position.dot(normal) > 0.19);
+    }
+  }
+});

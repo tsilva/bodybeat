@@ -2,6 +2,16 @@ import React, { useEffect, useRef, useState } from "react";
 import { SessionController } from "./services/session.ts";
 import type { View } from "./services/session.ts";
 import "./style.css";
+function practiceDirection(direction?: [number, number]) {
+  if (!direction) return "";
+  return direction[1] < 0
+    ? "↓ top to bottom"
+    : direction[1] > 0
+      ? "↑ bottom to top"
+      : direction[0] > 0
+        ? "→"
+        : "←";
+}
 const Wave = () => (
   <svg
     width="29"
@@ -503,7 +513,7 @@ export function App({
                       ? "Show your left hand"
                       : c?.warmup.target.arm === "right" && !v.rightTracked
                         ? "Show your right hand"
-                        : `${c?.warmup.target.arm === "left" ? "Red left" : "Blue right"} saber ${c?.warmup.target.direction?.[0]! > 0 ? "→" : "←"}`}
+                        : `${c?.warmup.target.arm === "left" ? "Red left" : "Blue right"} saber ${practiceDirection(c?.warmup.target.direction)}`}
                 </p>
                 <small>The song starts automatically after practice.</small>
               </section>
@@ -864,8 +874,8 @@ export function App({
                   </p>
                   <p>
                     <b className="red">02 / PRACTICE</b> Slice three arrows with
-                    each saber. Warmup has no score or time limit, then the song
-                    starts automatically.
+                    each saber: sideways, down, then up. Warmup has no score or
+                    time limit, then the song starts automatically.
                   </p>
                   <p>
                     <b>03 / SLICE</b> Red L follows your left wrist; blue R

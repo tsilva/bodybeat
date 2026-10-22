@@ -135,14 +135,20 @@ test("warmup needs three genuine cuts with each hand and never advances for idle
   for (let i = 0; i < 100; i++) w.input(sample(i * 0.03, -0.38));
   assert.deepEqual(w.counts, { left: 0, right: 0 });
   let t = 5;
+  const practiced: string[] = [];
   for (let i = 0; i < 6; i++) {
     const e = w.target;
+    practiced.push(`${e.arm}:${e.direction}`);
     for (const d of [-0.4, 0.4]) {
-      const s = sample(t, e.target.x + e.direction![0] * d, 0.05);
+      const s = sample(
+        t,
+        e.target.x + e.direction![0] * d,
+        0.05 + e.direction![1] * d,
+      );
       if (e.arm === "right")
         s.points.right_wrist = {
           x: e.target.x + e.direction![0] * d,
-          y: 0.05,
+          y: 0.05 + e.direction![1] * d,
           score: 1,
         };
       w.input(s);
@@ -152,6 +158,14 @@ test("warmup needs three genuine cuts with each hand and never advances for idle
   }
   assert.equal(w.complete, true);
   assert.deepEqual(w.counts, { left: 3, right: 3 });
+  assert.deepEqual(practiced, [
+    "left:1,0",
+    "right:-1,0",
+    "left:0,-1",
+    "right:0,-1",
+    "left:0,1",
+    "right:0,1",
+  ]);
 });
 test("forgiving timing stays bounded and targets score once", () => {
   const e = engine();
@@ -251,4 +265,50 @@ test("blade rotation sweeps the interior and diagonal note corners use the rotat
   p.saberTips = { left: saberTip(p.points.left_wrist, { x: -1, y: 1 }) };
   q.saberTips = { left: saberTip(q.points.left_wrist, { x: -1, y: 1 }) };
   assert.equal(saberCrossing(p, q, side), null);
+});
+
+test("accepted cuts retain the measured stroke, including diagonal deviations from the arrow", () => {
+  const e = engine();
+  const cuts: [number, number][] = [];
+  e.onHit = (_, judgment, motion) => {
+    assert.notEqual(judgment, "Miss");
+    cuts.push(motion!.direction);
+  };
+  e.input(sample(0.95, -0.15, 0), 1.02);
+  e.input(sample(1.05, 0.05, 0.2), 1.12);
+  assert.equal(cuts.length, 1);
+  assert.ok(Math.abs(cuts[0][0] - Math.SQRT1_2) < 1e-10);
+  assert.ok(Math.abs(cuts[0][1] - Math.SQRT1_2) < 1e-10);
+  // A later reversal cannot change the already accepted cut or create a second hit.
+  e.input(sample(1.1, -0.2, -0.1), 1.12);
+  assert.equal(cuts.length, 1);
+  assert.ok(cuts[0][0] > 0 && cuts[0][1] > 0);
+});
+
+test("upward and downward arrows accept the matching vertical stroke for either hand and reject its reverse", () => {
+  for (const arm of ["left", "right"] as const) {
+    for (const dy of [-1, 1]) {
+      const event: GameEvent = { ...target, arm, direction: [0, dy] };
+      const movement = [-0.4, 0.4].map((distance, i) => {
+        const s = sample(0.95 + i * 0.1, 0, 0.3 + dy * distance);
+        s.points[`${arm}_wrist`].x = 0;
+        return s;
+      });
+      const e = engine([event]);
+      let actual: [number, number] | undefined;
+      e.onHit = (_, __, motion) => {
+        actual = motion?.direction;
+      };
+      for (const s of movement) e.input(s, s.time);
+      assert.equal(e.resolved.size, 1, `${arm} ${dy} should cut`);
+      assert.deepEqual(actual, [0, dy]);
+      const wrong = engine([{ ...event, direction: [0, -dy] }]);
+      for (const s of movement) wrong.input(s, s.time);
+      assert.equal(
+        wrong.resolved.size,
+        0,
+        `${arm} ${dy} should reject reverse`,
+      );
+    }
+  }
 });

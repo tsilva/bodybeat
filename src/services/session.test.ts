@@ -370,6 +370,9 @@ test("six real controller cuts using only wrists start the scored song automatic
     await f.c.restore();
     f.saved.set(`best:${f.track.id}:${f.track.version}:easy`, 12000);
     await f.c.play();
+    const renderedDirections: [number, number][] = [];
+    f.c.stage.hit = (_, __, motion) =>
+      renderedDirections.push(motion!.direction);
     const pose = (
       left: { x: number; y: number },
       right: { x: number; y: number },
@@ -391,7 +394,10 @@ test("six real controller cuts using only wrists start the scored song automatic
       const e = f.c.warmup.target;
       for (const distance of [-0.4, 0.4]) {
         clock += 100;
-        const p = { x: e.target.x + e.direction![0] * distance, y: 0.05 };
+        const p = {
+          x: e.target.x + e.direction![0] * distance,
+          y: 0.05 + e.direction![1] * distance,
+        };
         pose(
           e.arm === "left" ? p : { x: -0.65, y: 0 },
           e.arm === "right" ? p : { x: 0.65, y: 0 },
@@ -400,6 +406,14 @@ test("six real controller cuts using only wrists start the scored song automatic
       clock += 500;
     }
     assert.equal(f.c.warmup.complete, true);
+    assert.deepEqual(renderedDirections, [
+      [1, 0],
+      [-1, 0],
+      [0, -1],
+      [0, -1],
+      [0, 1],
+      [0, 1],
+    ]);
     assert.equal(f.c.engine!.score.points, 0);
     for (let i = 0; i < 12; i++) {
       clock += 100;

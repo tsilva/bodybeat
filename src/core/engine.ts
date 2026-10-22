@@ -2,12 +2,18 @@ import type {
   Arm,
   Beatmap,
   Calibration,
+  CutMotion,
   GameEvent,
   InputSample,
   Judgment,
   Score,
 } from "./types.ts";
-import { saberCrossing, wristTracked, recentHandSamples } from "./sabers.ts";
+import {
+  cutMotion,
+  saberCrossing,
+  wristTracked,
+  recentHandSamples,
+} from "./sabers.ts";
 import { leanMatches, poseMatches, sweepCrossing } from "./input.ts";
 export const MAX_SAMPLE_AGE = 0.35;
 export const WINDOWS = {
@@ -34,7 +40,8 @@ export class GameEngine {
     lastAt: -10,
     completed: false,
   };
-  onHit: ((e: GameEvent, j: Judgment) => void) | null = null;
+  onHit: ((e: GameEvent, j: Judgment, motion?: CutMotion) => void) | null =
+    null;
   constructor(map: Beatmap, calibration: Calibration) {
     this.map = map;
     this.calibration = calibration;
@@ -58,16 +65,17 @@ export class GameEngine {
     this.recent = [];
     this.holds.clear();
   }
-  judge(e: GameEvent, error: number, now: number) {
+  judge(e: GameEvent, error: number, now: number, motion?: CutMotion) {
     if (this.resolved.has(e.id)) return;
     const w = this.windows;
     this.commit(
       e,
       error <= w.perfect ? "Perfect" : error <= w.good ? "Good" : "Hit",
       now,
+      motion,
     );
   }
-  commit(e: GameEvent, j: Judgment, now: number) {
+  commit(e: GameEvent, j: Judgment, now: number, motion?: CutMotion) {
     if (this.resolved.has(e.id)) return;
     this.resolved.set(e.id, j);
     this.score.judgments[j]++;
@@ -80,7 +88,7 @@ export class GameEngine {
       this.score.points +=
         POINTS[j] * Math.min(4, 1 + Math.floor((this.score.combo - 1) / 10));
     }
-    this.onHit?.(e, j);
+    this.onHit?.(e, j, motion);
   }
   noteTracking(now: number, tracked: Record<Arm, boolean>) {
     if (this.map.controlMode !== "sabers-v1") return;
@@ -144,7 +152,12 @@ export class GameEngine {
               : sweepCrossing(this.previous, s, e, 0.008)
             : null;
         if (hit !== null && Math.abs(hit - e.time) <= w.hit)
-          this.judge(e, Math.abs(hit - e.time), now);
+          this.judge(
+            e,
+            Math.abs(hit - e.time),
+            now,
+            cutMotion(this.previous!, s, e.arm!),
+          );
       } else {
         const match =
           e.mechanic === "pose"

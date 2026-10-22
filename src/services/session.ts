@@ -323,7 +323,7 @@ export class SessionController {
     if (this.view.state === "warmup" && !this.menuOpen && !document.hidden) {
       const cut = this.warmup.input(this.sample);
       if (cut) {
-        this.stage.hit(cut, now / 1000 - this.practiceOrigin);
+        this.stage.hit(cut.event, now / 1000 - this.practiceOrigin, cut.motion);
         this.audio?.effect("sweep");
         this.view.warmupLeft = this.warmup.counts.left;
         this.view.warmupRight = this.warmup.counts.right;
@@ -494,9 +494,9 @@ export class SessionController {
       this.view.section = pkg.track.sections[0]?.name ?? "Arrival";
       this.engine = new GameEngine(pkg.map, this.calibration);
       this.stage.load(pkg.map);
-      this.engine.onHit = (e, j) => {
+      this.engine.onHit = (e, j, motion) => {
         if (j !== "Miss") {
-          this.stage.hit(e, this.audio!.position);
+          this.stage.hit(e, this.audio!.position, motion);
           this.audio!.effect(e.mechanic);
         }
       };

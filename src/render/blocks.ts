@@ -159,3 +159,17 @@ export function splitBlock(source: THREE.Group, angle: number): THREE.Group {
   }
   return result;
 }
+
+/** Stroke impulse plus separation across the cut plane, with a shared gravity drop. */
+export function fragmentPosition(
+  direction: [number, number],
+  side: number,
+  age: number,
+) {
+  const [dx, dy] = direction;
+  return new THREE.Vector3(
+    (dx * 2.2 - dy * side * 2) * age,
+    (dy * 2.2 + dx * side * 2) * age - age * age * 5,
+    age * 1.4,
+  );
+}

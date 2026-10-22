@@ -1,6 +1,7 @@
 import type {
   Arm,
   Calibration,
+  CutMotion,
   GameEvent,
   InputSample,
   Landmark,
@@ -221,6 +222,15 @@ export function saberCrossing(
   );
   return fraction === null ? null : a.time + (b.time - a.time) * fraction;
 }
+/** Capture the accepted wrist segment, independent of subsequent render/input frames. */
+export function cutMotion(a: InputSample, b: InputSample, arm: Arm): CutMotion {
+  const p = a.points[`${arm}_wrist`],
+    q = b.points[`${arm}_wrist`];
+  const dx = q.x - p.x,
+    dy = q.y - p.y;
+  const length = Math.hypot(dx, dy);
+  return { direction: [dx / length, dy / length] };
+}
 export class SaberWarmup {
   counts: Record<Arm, number> = { left: 0, right: 0 };
   previous: InputSample | null = null;
@@ -231,13 +241,17 @@ export class SaberWarmup {
   }
   get target(): GameEvent {
     const arm: Arm = this.counts.left <= this.counts.right ? "left" : "right";
-    const inward = this.counts[arm] % 2 === 0;
+    const directions: [number, number][] = [
+      [arm === "left" ? 1 : -1, 0],
+      [0, -1],
+      [0, 1],
+    ];
     return {
       id: `practice-${this.counts.left + this.counts.right}`,
       time: 0,
       mechanic: "sweep",
       arm,
-      direction: [(arm === "left" ? 1 : -1) * (inward ? 1 : -1), 0],
+      direction: directions[Math.min(this.counts[arm], 2)],
       target: { x: arm === "left" ? -0.38 : 0.38, y: 0.24, radius: 0.27 },
     };
   }
@@ -245,7 +259,7 @@ export class SaberWarmup {
     this.previous = null;
     this.recent = [];
   }
-  input(s: InputSample): GameEvent | null {
+  input(s: InputSample): { event: GameEvent; motion: CutMotion } | null {
     if (this.complete || !s.valid) {
       this.resetMotion();
       return null;
@@ -269,11 +283,13 @@ export class SaberWarmup {
       this.previous && meaningful && s.time - this.lastHit >= 0.45
         ? saberCrossing(this.previous, s, target)
         : null;
+    const previous = this.previous;
     this.previous = s;
     if (hit === null) return null;
+    const motion = cutMotion(previous!, s, target.arm!);
     this.counts[target.arm!]++;
     this.lastHit = s.time;
     this.resetMotion();
-    return target;
+    return { event: target, motion };
   }
 }

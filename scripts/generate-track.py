@@ -28,24 +28,27 @@ for bar in range(18):
 pcm=array.array('h',(int(math.tanh(s)*26000*min(1,i/sr/1.5,(duration-i/sr)/2)) for i,s in enumerate(samples)))
 with wave.open(str(out/'neon-pulse.wav'),'wb') as w:w.setnchannels(1);w.setsampwidth(2);w.setframerate(sr);w.writeframes(pcm.tobytes())
 fingerprint=hashlib.sha256((out/'neon-pulse.wav').read_bytes()).hexdigest()
-manifest={'schemaVersion':1,'id':'neon-pulse','title':'Neon Pulse','artist':'Bodybeat Studio · instrumental demo','version':'3.0.0','duration':duration,'bpm':120,'audio':'neon-pulse.wav','audioSha256':fingerprint,'artwork':'cover.png','demo':True,'maps':{'easy':'easy.json','normal':'normal.json'},'sections':[{'time':t,'name':n} for t,n in [(0,'Arrival'),(4,'Find your rhythm'),(16,'Build'),(32,'The drop'),(48,'Breathe'),(56,'One more time'),(68,'Afterglow')]]}
+manifest={'schemaVersion':1,'id':'neon-pulse','title':'Neon Pulse','artist':'Bodybeat Studio · instrumental demo','version':'4.0.0','duration':duration,'bpm':120,'audio':'neon-pulse.wav','audioSha256':fingerprint,'artwork':'cover.png','demo':True,'maps':{'easy':'easy.json','normal':'normal.json'},'sections':[{'time':t,'name':n} for t,n in [(0,'Arrival'),(4,'Find your rhythm'),(16,'Build'),(32,'The drop'),(48,'Breathe'),(56,'One more time'),(68,'Afterglow')]]}
 (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 for difficulty in ['easy','normal']:
     events=[]
     def event(t,mechanic,**kwargs):events.append({'id':f'{difficulty}-{len(events)+1:03}','time':t,'mechanic':mechanic,**kwargs})
     counts={'left':0,'right':0}
+    def next_direction(arm):
+        # Each hand repeats sideways / down / sideways / up at a comfortable pace.
+        step=counts[arm]%4; counts[arm]+=1
+        inward=1 if arm=='left' else -1
+        return [[inward,0],[0,-1],[-inward,0],[0,1]][step]
     for phrase in range(8):
         start=4.5+phrase*8
         offsets=[0,1,2,3,4,5,6] if difficulty=='easy' else [i*.5 for i in range(13)]
         for i,offset in enumerate(offsets):
             arm='left' if i%2==0 else 'right'
-            inward=counts[arm]%2==0; counts[arm]+=1
-            direction=[(1 if arm=='left' else -1)*(1 if inward else -1),0]
-            if difficulty=='normal' and i%4==3:direction[1]=.4 if phrase%2==0 else -.4
+            direction=next_direction(arm)
+            if difficulty=='normal' and direction[0] and phrase%2:direction[1]=.4 if phrase%4==1 else -.4
             event(start+offset,'sweep',arm=arm,target={'x':-.38 if arm=='left' else .38,'y':[.18,.28,.08][(i//2)%3] if difficulty=='easy' else [.12,.34,.22,.4][(i//2)%4],'radius':.27 if difficulty=='easy' else .23},direction=direction)
             if difficulty=='normal' and i==12:
-                inward=counts['right']%2==0;counts['right']+=1
-                event(start+offset,'sweep',arm='right',target={'x':.38,'y':.22,'radius':.23},direction=[-1 if inward else 1,0])
+                event(start+offset,'sweep',arm='right',target={'x':.38,'y':.22,'radius':.23},direction=next_direction('right'))
     events.sort(key=lambda e:e['time'])
     package={k:manifest[k] for k in ['schemaVersion','audioSha256']};package.update(trackId=manifest['id'],trackVersion=manifest['version'],difficulty=difficulty,controlMode="sabers-v1",events=events)
     (out/f'{difficulty}.json').write_text(json.dumps(package,indent=2)+'\n')

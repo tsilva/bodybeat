@@ -6,6 +6,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type {
   Beatmap,
+  CutMotion,
   GameEvent,
   InputSample,
   Settings,
@@ -23,6 +24,7 @@ import { createFloorReflection } from "./floor.ts";
 import {
   createBlock,
   splitBlock,
+  fragmentPosition,
   LEFT_COLOR,
   RIGHT_COLOR,
   saberColor,
@@ -52,7 +54,6 @@ export class StageRenderer {
     [],
   ];
   lastSample: InputSample | null = null;
-  cutAngles = [0, 0];
   settings: Settings;
   ring: THREE.Mesh;
   halo: THREE.Mesh;
@@ -476,15 +477,12 @@ export class StageRenderer {
         direction.clone().normalize(),
       );
       this.sabers[i].scale.y = direction.length() / (SABER_LENGTH * PLAY_SCALE);
-      const prior = this.lastSample?.points[`${side}_wrist`];
       const continuous =
         this.lastSample &&
         sample.time > this.lastSample.time &&
         sample.time - this.lastSample.time <= 0.18 &&
         wristTracked(this.lastSample, side);
       if (!continuous) this.history[i] = [];
-      else if (prior && Math.hypot(p.x - prior.x, p.y - prior.y) > 0.006)
-        this.cutAngles[i] = Math.atan2(p.y - prior.y, p.x - prior.x);
       const history = this.history[i];
       history.push({ base, tip, time: performance.now() });
       this.history[i] = history
@@ -603,14 +601,14 @@ export class StageRenderer {
     this.targets.set(e.id, group);
     return group;
   }
-  hit(e: GameEvent, now: number) {
+  hit(e: GameEvent, now: number, motion?: CutMotion) {
     this.hitTime = now;
     if (this.settings.reducedEffects) return;
     let group = new THREE.Group();
     const color = saberColor(e.arm);
-    let angle = Math.atan2(e.direction?.[1] ?? 0, e.direction?.[0] ?? 1);
+    const direction = motion?.direction ?? e.direction ?? [1, 0];
+    const angle = Math.atan2(direction[1], direction[0]);
     if (e.mechanic === "sweep") {
-      angle = this.cutAngles[e.arm === "left" ? 0 : 1];
       const block = this.targets.get(e.id);
       if (!block) return;
       group = splitBlock(block, angle);
@@ -743,11 +741,7 @@ export class StageRenderer {
         });
         if (fx.kind === "sweep" && !this.settings.reducedMotion) {
           const side = child.userData.side as number;
-          child.position.set(
-            -fx.direction[1] * side * age * 2,
-            fx.direction[0] * side * age * 2 - age * age * 5,
-            age * 1.4,
-          );
+          child.position.copy(fragmentPosition(fx.direction, side, age));
           child.rotation.z = side * age * 1.3;
           child.rotation.x = side * age;
         } else if (!this.settings.reducedMotion)
