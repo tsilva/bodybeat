@@ -180,7 +180,7 @@ export function App({
             bodybeat<span className="brand-dot">.</span>
           </span>
         </button>
-        <span className="header-tag">YOUR BODY. YOUR CONTROLLER.</span>
+        <span className="header-tag">WEBCAM RHYTHM GAME</span>
         <nav>
           <button
             className="nav-link"
@@ -251,18 +251,20 @@ export function App({
           <>
             <section className="hero">
               <div className="eyebrow">
-                <span className="tiny-star">✳</span> A NEW WAY TO FEEL THE
-                MUSIC
+                <span className="status-dot" /> NO HEADSET. JUST YOU & THE
+                MUSIC.
               </div>
               <h1>
-                Your body.
+                STEP IN.
                 <br />
-                <em>The beat.</em>
+                <span className="hero-red">SLICE</span> THE
+                <br />
+                <em>BEAT.</em>
               </h1>
               <p className="hero-copy">
-                Two hands. Two sabers. Slice to the music.
-                <br className="desktop-break" /> Jump in with a few easy
-                practice cuts.
+                Turn your hands into sabers.
+                <br className="desktop-break" /> Cut through the rhythm. Own the
+                next beat.
               </p>
               <button
                 className="primary large"
@@ -291,8 +293,8 @@ export function App({
             </section>
             <div className="stage-label">
               <span className="status-dot" />
-              THE NEON ROOM
-              <span className="stage-label-small">01 / ORIGINAL STAGE</span>
+              NEON ARENA
+              <span className="stage-label-small">01 / RED × BLUE</span>
             </div>
             <div className="stage-caption">
               <span className="color-key saber-left">L</span>
@@ -301,11 +303,11 @@ export function App({
             </div>
             <aside className="track-card">
               <img
-                src="/content/neon-pulse/artwork.svg"
+                src="/content/neon-pulse/cover.png"
                 alt="Neon Pulse album artwork"
               />
               <div>
-                <span className="micro">YOUR FIRST TRACK</span>
+                <span className="micro">01 / ORIGINAL SOUNDTRACK</span>
                 <strong>{c?.track?.title ?? "Neon Pulse"}</strong>
                 <span>
                   120 BPM <i /> 1:12 <i /> Instrumental demo
@@ -321,7 +323,9 @@ export function App({
             <section className="movement-strip" aria-label="Ready to play">
               <div className="movement">
                 <span className="movement-number">01</span>
-                <div className="gesture sweep-gesture">↔</div>
+                <div className="gesture sweep-gesture">
+                  <Icon name="arrow" size={28} />
+                </div>
                 <div>
                   <h3>Catch the rhythm</h3>
                   <p>Move your colored saber through the matching arrow.</p>
@@ -329,7 +333,9 @@ export function App({
               </div>
               <div className="movement">
                 <span className="movement-number">02</span>
-                <div className="gesture pose-gesture">Ⅱ</div>
+                <div className="gesture pose-gesture">
+                  <Icon name="pause" size={28} />
+                </div>
                 <div>
                   <h3>Two hands. Two sabers.</h3>
                   <p>Red is your left hand. Blue is your right.</p>
@@ -337,7 +343,9 @@ export function App({
               </div>
               <div className="movement">
                 <span className="movement-number">03</span>
-                <div className="gesture lean-gesture">✓</div>
+                <div className="gesture lean-gesture">
+                  <Icon name="check" size={28} />
+                </div>
                 <div>
                   <h3>Practice, then play.</h3>
                   <p>
@@ -370,7 +378,7 @@ export function App({
             </h2>
             <div className="song-row">
               <img
-                src="/content/neon-pulse/artwork.svg"
+                src="/content/neon-pulse/cover.png"
                 alt="Neon Pulse artwork"
               />
               <div>
@@ -850,14 +858,14 @@ export function App({
                 <h2>Move with it.</h2>
                 <div className="help-moves">
                   <p>
-                    <b className="lime">01 / PLAY</b> Allow the camera and move
-                    both hands into view. No calibration, full-body framing or
-                    special poses.
+                    <b className="accent">01 / PLAY</b> Allow the camera and
+                    move both hands into view. No calibration, full-body framing
+                    or special poses.
                   </p>
                   <p>
-                    <b className="lilac">02 / PRACTICE</b> Slice three arrows
-                    with each saber. Warmup has no score or time limit, then the
-                    song starts automatically.
+                    <b className="red">02 / PRACTICE</b> Slice three arrows with
+                    each saber. Warmup has no score or time limit, then the song
+                    starts automatically.
                   </p>
                   <p>
                     <b>03 / SLICE</b> Red L follows your left wrist; blue R

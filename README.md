@@ -8,7 +8,7 @@
 
 <p align="center"><a href="https://bodybeat.vercel.app">Live Demo</a></p>
 
-Bodybeat is a webcam rhythm game for players who want to move to music without a handheld controller. Your wrists steer two colored sabers: slice the matching arrows as they reach the hit line on a neon concert stage. Camera frames are processed on your device; there are no accounts, analytics, or application servers.
+Bodybeat is a webcam rhythm game for players who want to move to music without a handheld controller. Your wrists steer two colored sabers: slice the matching arrows as they reach the hit line on a red-and-blue neon arena. Camera frames are processed on your device; there are no accounts, analytics, or application servers.
 
 **Development MVP:** real-player tracking, movement comfort, and timing still need validation.
 
@@ -36,7 +36,7 @@ Choose **Take a look at the stage** to watch the full 72-second Neon Pulse demo 
 3. After six cuts and stable tracking, a three-second count-in starts the song automatically. No body calibration, grip gesture, or wrist rotation is required.
 4. Finish the track to see accuracy, judgments, maximum combo, and your personal best. First play uses Easy; choose Normal after a run, or retry with fresh practice.
 
-The solid red/blue blocks have white direction wedges. Sabers tilt with your visible forearms, or lean with wrist movement when elbows are unavailable, and leave short swing trails. This is an arm-motion estimate, not precise wrist-rotation tracking; no calibration or special grip is needed.
+The arena uses angular light tunnels, a dark runway, and saturated red/blue rails. Gameplay keeps the same lighting palette, with soft neon glow and restrained hit lighting; Reduced effects keeps lighting steady. Menus and the score HUD share the same high-contrast arcade theme; Neon Pulse includes matching original cover art. The solid red/blue blocks have white direction wedges. Sabers tilt with your visible forearms, or lean with wrist movement when elbows are unavailable, and leave short swing trails. This is an arm-motion estimate, not precise wrist-rotation tracking; no calibration or special grip is needed.
 
 Press **Escape** to pause. If wrist tracking stays unavailable, the game pauses and preserves your combo. Targets affected by tracking uncertainty are left unjudged. Settings provide reduced motion/effects, optional camera preview, volume, diagnostics, and optional timing adjustment.
 

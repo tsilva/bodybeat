@@ -12,6 +12,7 @@ import {
   wristTracked,
 } from "../core/sabers.ts";
 import type { GameEngine } from "../core/engine.ts";
+import { ARENA, arenaLighting, neonGlow } from "./lighting.ts";
 import {
   createBlock,
   splitBlock,
@@ -31,6 +32,7 @@ export class StageRenderer {
   sabers: THREE.Group[] = [];
   lastInput = [0, 0];
   trails: THREE.Mesh[] = [];
+  glows: THREE.Mesh[] = [];
   history: { base: THREE.Vector3; tip: THREE.Vector3; time: number }[][] = [
     [],
     [],
@@ -42,7 +44,6 @@ export class StageRenderer {
   halo: THREE.Mesh;
   beatLight: THREE.PointLight;
   hitTime = -10;
-  hitKind = "sweep";
   frameTimes: number[] = [];
   lastFrame = 0;
   feedback: {
@@ -61,103 +62,141 @@ export class StageRenderer {
     });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
     this.renderer.localClippingEnabled = true;
-    this.renderer.setClearColor(0x0b0918, 0);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.toneMappingExposure = 1;
+    this.renderer.setClearColor(ARENA.background, 0);
     root.appendChild(this.renderer.domElement);
-    this.scene.fog = new THREE.FogExp2(0x100d24, 0.028);
+    this.scene.fog = new THREE.FogExp2(ARENA.background, 0.024);
     this.camera.position.set(0, 2.7, 7.2);
     this.camera.lookAt(0, 2.2, -9);
-    this.scene.add(new THREE.AmbientLight(0x8a71bc, 2));
-    this.beatLight = new THREE.PointLight(0xc8ff7a, 15, 25);
+    this.scene.add(
+      new THREE.AmbientLight(ARENA.ambient, ARENA.ambientIntensity),
+    );
+    this.beatLight = new THREE.PointLight(ARENA.beat, ARENA.beatIntensity, 30);
     this.beatLight.position.set(0, 4, -6);
     this.scene.add(this.beatLight);
+    for (const side of [-1, 1]) {
+      const light = new THREE.PointLight(
+        side < 0 ? LEFT_COLOR : RIGHT_COLOR,
+        ARENA.fillIntensity,
+        22,
+      );
+      light.position.set(side * 4, 2.5, -2);
+      this.scene.add(light);
+    }
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(9, 43),
+      new THREE.PlaneGeometry(10, 52),
       new THREE.MeshStandardMaterial({
-        color: 0x19162d,
-        roughness: 0.45,
-        metalness: 0.65,
-        transparent: true,
-        opacity: 0.95,
+        color: 0x060a13,
+        roughness: 0.24,
+        metalness: 0.8,
       }),
     );
     floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, -0.6, -16);
+    floor.position.set(0, -0.6, -19);
     this.scene.add(floor);
-    const grid = new THREE.GridHelper(42, 28, 0x64527e, 0x30253f);
-    grid.position.set(0, -0.59, -16);
-    grid.scale.x = 0.21;
+    const grid = new THREE.GridHelper(50, 20, 0x173154, 0x0c1525);
+    grid.position.set(0, -0.59, -19);
+    grid.scale.x = 0.2;
     this.scene.add(grid);
-    for (const side of [-1, 1]) {
-      const rail = new THREE.Mesh(
-        new THREE.BoxGeometry(0.035, 0.035, 39),
-        new THREE.MeshBasicMaterial({
-          color: side < 0 ? LEFT_COLOR : RIGHT_COLOR,
-        }),
-      );
-      rail.position.set(side * 3.45, -0.48, -15);
-      this.scene.add(rail);
-      for (let z = -32; z < 0; z += 5) {
-        const post = new THREE.Mesh(
-          new THREE.BoxGeometry(0.045, 2.8, 0.045),
-          new THREE.MeshBasicMaterial({
-            color: 0x63447a,
-            transparent: true,
-            opacity: 0.45,
-          }),
+    // Layer a narrow luminous core and a translucent spill around each rail.
+    const rail = (
+      from: THREE.Vector3,
+      to: THREE.Vector3,
+      color: number,
+      intensity = 1,
+    ) => {
+      const direction = to.clone().sub(from);
+      const group = new THREE.Group();
+      for (const [radius, opacity] of [
+        [0.018, intensity],
+        [0.065, intensity * 0.12],
+      ]) {
+        const glow = radius > 0.02;
+        const mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(
+            radius,
+            radius,
+            direction.length(),
+            glow ? 12 : 4,
+          ),
+          glow
+            ? neonGlow(color, opacity)
+            : new THREE.MeshBasicMaterial({
+                color,
+                transparent: true,
+                opacity,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                toneMapped: false,
+              }),
         );
-        post.position.set(side * 5, 0.8, z);
-        this.scene.add(post);
+        if (glow) this.glows.push(mesh);
+        group.add(mesh);
       }
-      const beam = new THREE.Mesh(
-        new THREE.ConeGeometry(2.8, 27, 3, 1, true),
-        new THREE.MeshBasicMaterial({
-          color: side < 0 ? 0x6ca456 : 0x9558c4,
-          transparent: true,
-          opacity: 0.035,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        }),
+      group.position.copy(from).add(to).multiplyScalar(0.5);
+      group.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        direction.normalize(),
       );
-      beam.position.set(side * 6, 8, -15);
-      beam.rotation.z = side * 0.35;
-      this.scene.add(beam);
-    }
-    for (let i = 0; i < 4; i++) {
-      const arch = new THREE.Mesh(
-        new THREE.TorusGeometry(4.6 + i * 0.5, 0.025, 5, 96, Math.PI),
-        new THREE.MeshBasicMaterial({
-          color: i % 2 ? 0x7e578f : 0x928d65,
-          transparent: true,
-          opacity: 0.65 - i * 0.1,
-        }),
+      this.scene.add(group);
+    };
+    for (const side of [-1, 1]) {
+      const color = side < 0 ? LEFT_COLOR : RIGHT_COLOR;
+      rail(
+        new THREE.Vector3(side * 3.45, -0.48, 3),
+        new THREE.Vector3(side * 3.45, -0.48, -43),
+        color,
       );
-      arch.position.set(0, -0.4, -9 - i * 5);
-      this.scene.add(arch);
+      rail(
+        new THREE.Vector3(side * 4.9, -0.52, 3),
+        new THREE.Vector3(side * 4.9, -0.52, -43),
+        color,
+        0.4,
+      );
+      for (let i = 0; i < 6; i++) {
+        const z = -5 - i * 6;
+        const foot = new THREE.Vector3(side * 5.1, -0.55, z);
+        const shoulder = new THREE.Vector3(side * 6.4, 5.8, z);
+        const crown = new THREE.Vector3(0, 8.4, z);
+        rail(foot, shoulder, color, 0.8 - i * 0.08);
+        rail(shoulder, crown, color, 0.65 - i * 0.07);
+      }
+      for (let i = 0; i < 3; i++) {
+        rail(
+          new THREE.Vector3(side * (5.2 + i * 0.5), -0.4, -3 - i * 9),
+          new THREE.Vector3(side * (3.7 + i * 0.4), 7, -13 - i * 9),
+          i % 2 ? 0x8e49ff : color,
+          0.55,
+        );
+      }
     }
     this.ring = new THREE.Mesh(
-      new THREE.TorusGeometry(3.8, 0.035, 8, 128),
+      new THREE.TorusGeometry(3.5, 0.025, 4, 4),
       new THREE.MeshBasicMaterial({
-        color: 0xb588d1,
+        color: 0x7d68ff,
         transparent: true,
-        opacity: 0.7,
+        opacity: 0.6,
       }),
     );
-    this.ring.position.set(0, 3, -21);
+    this.ring.position.set(0, 3, -32);
+    this.ring.rotation.z = Math.PI / 4;
     this.scene.add(this.ring);
     this.halo = new THREE.Mesh(
-      new THREE.CircleGeometry(3.75, 96),
+      new THREE.PlaneGeometry(4.8, 4.8),
       new THREE.MeshBasicMaterial({
-        color: 0x63396d,
+        color: 0x332488,
         transparent: true,
-        opacity: 0.17,
+        opacity: 0.04,
         depthWrite: false,
       }),
     );
-    this.halo.position.set(0, 3, -21.1);
+    this.halo.position.set(0, 3, -32.1);
     this.scene.add(this.halo);
     const hit = new THREE.Mesh(
       new THREE.BoxGeometry(6.9, 0.018, 0.05),
-      new THREE.MeshBasicMaterial({ color: 0xd8ffd0 }),
+      new THREE.MeshBasicMaterial({ color: 0xa3d7ff }),
     );
     hit.position.set(0, -0.45, 1.3);
     this.scene.add(hit);
@@ -174,7 +213,7 @@ export class StageRenderer {
           new THREE.BufferAttribute(particlePositions, 3),
         ),
         new THREE.PointsMaterial({
-          color: 0xb8a3d8,
+          color: 0x7eb5ff,
           size: 0.025,
           transparent: true,
           opacity: 0.6,
@@ -197,18 +236,14 @@ export class StageRenderer {
       const length = SABER_LENGTH * PLAY_SCALE;
       const glow = new THREE.Mesh(
         new THREE.CylinderGeometry(0.065, 0.065, length, 12),
-        new THREE.MeshBasicMaterial({
-          color,
-          transparent: true,
-          opacity: 0.5,
-          depthWrite: false,
-          depthTest: false,
-        }),
+        neonGlow(color, 0.72),
       );
+      glow.material.depthTest = false;
+      this.glows.push(glow);
       glow.position.y = length / 2;
       const core = new THREE.Mesh(
         new THREE.CylinderGeometry(0.028, 0.028, length, 12),
-        new THREE.MeshBasicMaterial({ color: 0xfaffef, depthTest: false }),
+        new THREE.MeshBasicMaterial({ color: 0xf4faff, depthTest: false }),
       );
       core.position.y = length / 2;
       const hilt = new THREE.Mesh(
@@ -254,9 +289,11 @@ export class StageRenderer {
   }
   decorate() {
     const decoration = [
-      { arm: "left", x: -0.48, z: -4, direction: [1, 0] },
-      { arm: "right", x: 0.48, z: -8, direction: [-1, 0] },
-      { arm: "left", x: -0.48, z: -14, direction: [1, 0.65] },
+      { arm: "left", x: -0.5, z: -2, direction: [0, -1] },
+      { arm: "right", x: 0.48, z: -5, direction: [0, -1] },
+      { arm: "left", x: -0.22, z: -11, direction: [1, 0.65] },
+      { arm: "right", x: 0.42, z: -17, direction: [-1, 0] },
+      { arm: "left", x: -0.48, z: -23, direction: [0, -1] },
     ] as const;
     decoration.forEach((cue, i) => {
       const e: GameEvent = {
@@ -491,7 +528,6 @@ export class StageRenderer {
   }
   hit(e: GameEvent, now: number) {
     this.hitTime = now;
-    this.hitKind = e.mechanic;
     if (this.settings.reducedEffects) return;
     let group = new THREE.Group();
     const color = saberColor(e.arm);
@@ -544,20 +580,28 @@ export class StageRenderer {
         this.history[i] = [];
       }
     });
-    const pulse = this.settings.reducedEffects
-      ? 0
-      : Math.max(0, 1 - (now - this.hitTime) * 4);
-    const drop = (now >= 32 && now < 48) || (now >= 56 && now < 68);
-    this.beatLight.intensity =
-      12 + (drop ? 10 : 0) + pulse * (this.hitKind === "pose" ? 40 : 18);
+    const lighting = arenaLighting(
+      now,
+      this.hitTime,
+      this.settings.reducedEffects,
+    );
+    const pulse = lighting.pulse;
+    this.beatLight.intensity = lighting.intensity;
+    this.glows.forEach(
+      (glow) => (glow.visible = !this.settings.reducedEffects),
+    );
     this.halo.scale.setScalar(1 + pulse * 0.1);
     (this.halo.material as THREE.MeshBasicMaterial).opacity =
-      0.14 + pulse * 0.2;
+      0.035 + pulse * 0.09;
     if (this.map)
       for (const e of this.map.events) {
         const dt = practice ? 0 : e.time - now;
         let target = this.targets.get(e.id);
-        if (dt > 3.8 || dt < -0.8 || engine?.resolved.has(e.id)) {
+        if (
+          dt > 3.8 ||
+          dt < (e.mechanic === "sweep" ? -0.22 : -0.8) ||
+          engine?.resolved.has(e.id)
+        ) {
           if (target) target.visible = false;
           continue;
         }
@@ -579,8 +623,8 @@ export class StageRenderer {
       }
     if (!active && !this.map) {
       this.ring.rotation.z = this.settings.reducedMotion
-        ? 0
-        : Math.sin(now * 0.12) * 0.04;
+        ? Math.PI / 4
+        : Math.PI / 4 + Math.sin(now * 0.12) * 0.025;
     }
     for (let i = this.feedback.length - 1; i >= 0; i--) {
       const fx = this.feedback[i],

@@ -11,4 +11,4 @@ Sources:
 - https://tfhub.dev/google/tfjs-model/movenet/singlepose/lightning/4
 - https://github.com/tensorflow/tfjs/tree/master/tfjs-backend-webgpu
 
-Neon Pulse audio and the SVG album art are original development assets created for this repository. They are placeholders for a future finalized soundtrack, and are not described as Suno output.
+Neon Pulse audio and the legacy SVG album art are original development assets created for this repository. The current `public/content/neon-pulse/cover.png` is original AI-generated artwork created for Bodybeat with OpenAI image generation. Beat Saber screenshots supplied the visual direction for the red/blue arena; no screenshots, logos, audio, or game assets from Beat Saber are distributed with the app. The soundtrack remains a development placeholder and is not described as Suno output.

@@ -8,7 +8,7 @@
   "bpm": 120,
   "audio": "neon-pulse.wav",
   "audioSha256": "755bf1e4580f52284047d84c8a63d0b76cc0f26c874d5725b3805656f1bc96c4",
-  "artwork": "artwork.svg",
+  "artwork": "cover.png",
   "demo": true,
   "maps": {
     "easy": "easy.json",

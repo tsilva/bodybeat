@@ -2,9 +2,10 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { GameEvent } from "../core/types.ts";
 import { blockAngle, PLAY_SCALE } from "../core/sabers.ts";
+import { ARENA } from "./lighting.ts";
 
-export const LEFT_COLOR = 0xe51b36;
-export const RIGHT_COLOR = 0x156bff;
+export const LEFT_COLOR = ARENA.left;
+export const RIGHT_COLOR = ARENA.right;
 export const saberColor = (arm: GameEvent["arm"]) =>
   arm === "left" ? LEFT_COLOR : RIGHT_COLOR;
 
@@ -18,9 +19,9 @@ export function createBlock(e: GameEvent): THREE.Group {
     new THREE.MeshStandardMaterial({
       color,
       emissive: color,
-      emissiveIntensity: 0.22,
-      roughness: 0.3,
-      metalness: 0.18,
+      emissiveIntensity: 0.48,
+      roughness: 0.24,
+      metalness: 0.12,
     }),
   );
   shell.geometry.computeBoundingBox();
@@ -38,6 +39,30 @@ export function createBlock(e: GameEvent): THREE.Group {
   );
   mark.position.set(0, 0, size / 2 + 0.004);
   group.add(mark);
+  // Luminous bevel strips keep the block silhouette clear against the dark arena.
+  for (const side of [-1, 1]) {
+    for (const horizontal of [false, true]) {
+      const edge = new THREE.Mesh(
+        new THREE.BoxGeometry(
+          horizontal ? size * 0.82 : size * 0.012,
+          horizontal ? size * 0.012 : size * 0.82,
+          size * 0.006,
+        ),
+        new THREE.MeshBasicMaterial({
+          color: e.arm === "left" ? 0xff7588 : 0x72c5ff,
+          transparent: true,
+          opacity: 0.5,
+          toneMapped: false,
+        }),
+      );
+      edge.position.set(
+        horizontal ? 0 : side * size * 0.44,
+        horizontal ? side * size * 0.44 : 0,
+        size / 2 + 0.002,
+      );
+      group.add(edge);
+    }
+  }
   group.rotation.z = blockAngle(e);
   return group;
 }
