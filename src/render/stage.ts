@@ -18,6 +18,8 @@ import {
 } from "../core/sabers.ts";
 import type { GameEngine } from "../core/engine.ts";
 import { ARENA, arenaLighting, neonGlow } from "./lighting.ts";
+import { CutSparks } from "./sparks.ts";
+import { createFloorReflection } from "./floor.ts";
 import {
   createBlock,
   splitBlock,
@@ -31,6 +33,8 @@ export class StageRenderer {
   bloom: UnrealBloomPass;
   output: OutputPass;
   environment: THREE.WebGLRenderTarget;
+  floorReflection = createFloorReflection();
+  sparks = new CutSparks();
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
   root: HTMLElement;
@@ -39,6 +43,7 @@ export class StageRenderer {
   map: Beatmap | null = null;
   skeleton: THREE.LineSegments;
   sabers: THREE.Group[] = [];
+  reflectedSabers: THREE.Group[] = [];
   lastInput = [0, 0];
   trails: THREE.Mesh[] = [];
   glows: THREE.Mesh[] = [];
@@ -55,6 +60,7 @@ export class StageRenderer {
   hitTime = -10;
   frameTimes: number[] = [];
   lastFrame = 0;
+  private nextFrame = 0;
   feedback: {
     object: THREE.Group;
     start: number;
@@ -127,6 +133,7 @@ export class StageRenderer {
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, -0.6, -19);
     this.scene.add(floor);
+    this.scene.add(this.floorReflection, this.sparks.object);
     const grid = new THREE.GridHelper(50, 20, 0x173154, 0x0c1525);
     grid.position.set(0, -0.59, -19);
     grid.scale.x = 0.2;
@@ -164,6 +171,7 @@ export class StageRenderer {
               }),
         );
         if (glow) this.glows.push(mesh);
+        mesh.layers.enable(1);
         group.add(mesh);
       }
       group.position.copy(from).add(to).multiplyScalar(0.5);
@@ -313,6 +321,12 @@ export class StageRenderer {
       saber.visible = false;
       this.scene.add(saber);
       this.sabers.push(saber);
+      // The interaction plane is below the visible mirror rays at this FOV.
+      // Reflection-only copies extend its blade image into the visible runway.
+      const reflected = saber.clone();
+      reflected.traverse((part) => part.layers.set(1));
+      this.scene.add(reflected);
+      this.reflectedSabers.push(reflected);
       const trail = new THREE.Mesh(
         new THREE.BufferGeometry(),
         new THREE.MeshBasicMaterial({
@@ -329,6 +343,7 @@ export class StageRenderer {
         }),
       );
       trail.renderOrder = 9;
+      trail.layers.enable(1);
       this.scene.add(trail);
       this.trails.push(trail);
     }
@@ -359,6 +374,7 @@ export class StageRenderer {
     });
   }
   reset() {
+    this.sparks.clear();
     for (const object of this.targets.values()) {
       this.scene.remove(object);
       this.disposeObject(object);
@@ -386,6 +402,15 @@ export class StageRenderer {
       h = this.root.clientHeight;
     this.renderer.setSize(w, h);
     this.composer.setSize(w, h);
+    const reflectionWidth = Math.min(768, Math.max(256, Math.round(w * 0.6)));
+    const reflectionHeight = Math.min(512, Math.max(128, Math.round(h * 0.6)));
+    this.floorReflection
+      .getRenderTarget()
+      .setSize(reflectionWidth, reflectionHeight);
+    this.floorReflection.material.uniforms.texel.value.set(
+      1 / reflectionWidth,
+      1 / reflectionHeight,
+    );
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -591,6 +616,11 @@ export class StageRenderer {
       group = splitBlock(block, angle);
       group.position.copy(block.position);
       block.visible = false;
+      if (!this.settings.reducedMotion) {
+        const origin = block.position.clone();
+        origin.z += e.target.radius * PLAY_SCALE + 0.03;
+        this.sparks.emit(origin, angle, color, now);
+      }
     } else {
       const wave = new THREE.Mesh(
         new THREE.TorusGeometry(
@@ -619,6 +649,16 @@ export class StageRenderer {
     practice = false,
   ) {
     const perf = performance.now();
+    // Leave GPU time for pose inference on high-refresh-rate displays.
+    if (perf + 0.5 < this.nextFrame) return;
+    this.nextFrame += 1000 / 60;
+    if (this.nextFrame < perf || this.nextFrame > perf + 1000 / 60)
+      this.nextFrame = perf + 1000 / 60;
+    this.sparks.update(
+      now,
+      !this.settings.reducedEffects && !this.settings.reducedMotion,
+    );
+    this.floorReflection.visible = !this.settings.reducedEffects;
     if (this.lastFrame) {
       this.frameTimes.push(perf - this.lastFrame);
       if (this.frameTimes.length > 240) this.frameTimes.shift();
@@ -631,6 +671,13 @@ export class StageRenderer {
         this.trails[i].visible = false;
         this.history[i] = [];
       }
+      const reflected = this.reflectedSabers[i];
+      reflected.visible = s.visible;
+      reflected.position.copy(s.position);
+      reflected.position.z -= 14;
+      reflected.quaternion.copy(s.quaternion);
+      reflected.scale.copy(s.scale);
+      reflected.scale.y *= 1.5;
     });
     const lighting = arenaLighting(
       now,
@@ -746,6 +793,11 @@ export class StageRenderer {
   }
   dispose() {
     this.resize.disconnect();
+    this.scene.remove(this.floorReflection);
+    this.floorReflection.geometry.dispose();
+    this.floorReflection.dispose();
+    // Reflection-only blades share the real blade's geometry and materials.
+    this.reflectedSabers.forEach((saber) => this.scene.remove(saber));
     this.disposeObject(this.scene);
     this.scene.environment = null;
     this.environment.dispose();
