@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { Arm, HandPose } from "../core/types.ts";
-import { HAND_BONES, handShape } from "../core/articulation.ts";
+import { HAND_BONES, finiteHand, handShape } from "../core/articulation.ts";
+import { HandSmoother } from "../core/hand-smoothing.ts";
 import { saberColor } from "./blocks.ts";
 
 /** The model's current joints deform the glove; missing poses never use a held grip. */
@@ -19,6 +20,7 @@ export class SaberHand extends THREE.Group {
   private delta = new THREE.Vector3();
   private boneUp = new THREE.Vector3(0, 1, 0);
   private basis = new THREE.Matrix4();
+  private smoothing = new HandSmoother();
   constructor(arm: Arm) {
     super();
     this.name = `${arm}-saber-hand`;
@@ -89,8 +91,20 @@ export class SaberHand extends THREE.Group {
     this.add(this.bones, this.joints, this.palm, this.cuff);
     this.traverse((part) => (part.renderOrder = 10));
   }
-  updatePose(pose: HandPose | undefined, saberRotation: THREE.Quaternion) {
-    const shape = pose && handShape(pose);
+  resetPose() {
+    this.visible = false;
+    this.smoothing.reset();
+  }
+  updatePose(
+    pose: HandPose | undefined,
+    saberRotation: THREE.Quaternion,
+    time = performance.now() / 1000,
+  ) {
+    const shape = this.smoothing.update(
+      pose ? handShape(pose) : null,
+      time,
+      finiteHand(pose?.world) ? "world" : "image",
+    );
     this.visible = !!shape;
     if (!shape) return;
     this.inverse.copy(saberRotation).invert();

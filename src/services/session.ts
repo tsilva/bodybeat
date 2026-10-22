@@ -328,7 +328,7 @@ export class SessionController {
       fallback: this.camera.fallback,
     });
     this.frames = [packet.landmarks];
-    this.stage.input(this.sample);
+    this.stage.input(this.sample, packet.timestamp / 1000);
     if (this.view.state === "warmup" && !this.menuOpen && !document.hidden) {
       const cut = this.warmup.input(this.sample);
       if (cut) {

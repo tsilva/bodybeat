@@ -57,6 +57,7 @@ export class StageRenderer {
     [],
   ];
   lastSample: InputSample | null = null;
+  lastHandTime: number | null = null;
   settings: Settings;
   ring: THREE.Mesh;
   halo: THREE.Mesh;
@@ -396,8 +397,10 @@ export class StageRenderer {
     }
     this.feedback = [];
     this.sabers.forEach((w) => (w.visible = false));
+    this.hands.forEach((hand) => hand.resetPose());
     this.lastInput = [0, 0];
     this.lastSample = null;
+    this.lastHandTime = null;
     this.history = [[], []];
     this.trails.forEach((t) => {
       t.geometry.dispose();
@@ -463,13 +466,14 @@ export class StageRenderer {
       new THREE.Float32BufferAttribute(coords, 3),
     );
   }
-  input(sample: InputSample) {
+  input(sample: InputSample, captureTime = performance.now() / 1000) {
     (["left", "right"] as const).forEach((side, i) => {
       const p = sample.points[`${side}_wrist`];
       const valid = !!p && wristTracked(sample, side);
       this.sabers[i].visible = valid;
       this.trails[i].visible = valid;
       if (!valid) {
+        this.hands[i].resetPose();
         this.history[i] = [];
         return;
       }
@@ -485,13 +489,25 @@ export class StageRenderer {
         direction.clone().normalize(),
       );
       this.sabers[i].scale.y = direction.length() / (SABER_LENGTH * PLAY_SCALE);
-      this.hands[i].updatePose(sample.hands?.[side], this.sabers[i].quaternion);
       const continuous =
         this.lastSample &&
         sample.time > this.lastSample.time &&
         sample.time - this.lastSample.time <= 0.18 &&
         wristTracked(this.lastSample, side) &&
         sameHandSource(this.lastSample, sample, side);
+      const poseContinuous =
+        this.lastSample &&
+        this.lastHandTime != null &&
+        captureTime > this.lastHandTime &&
+        captureTime - this.lastHandTime <= 0.18 &&
+        wristTracked(this.lastSample, side) &&
+        sameHandSource(this.lastSample, sample, side);
+      if (!poseContinuous) this.hands[i].resetPose();
+      this.hands[i].updatePose(
+        sample.hands?.[side],
+        this.sabers[i].quaternion,
+        captureTime,
+      );
       if (!continuous) this.history[i] = [];
       const history = this.history[i];
       history.push({ base, tip, time: performance.now() });
@@ -500,6 +516,7 @@ export class StageRenderer {
         .slice(-8);
     });
     this.lastSample = sample;
+    this.lastHandTime = captureTime;
   }
   drawTrails(now: number) {
     for (let i = 0; i < 2; i++) {
@@ -675,6 +692,7 @@ export class StageRenderer {
     this.drawTrails(perf);
     this.sabers.forEach((s, i) => {
       if (perf - this.lastInput[i] > 250) {
+        this.hands[i].resetPose();
         s.visible = false;
         this.trails[i].visible = false;
         this.history[i] = [];
