@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CameraService } from "./camera.ts";
-function environment(getUserMedia: () => Promise<MediaStream>, gpu = true) {
+function environment(
+  getUserMedia: (constraints: MediaStreamConstraints) => Promise<MediaStream>,
+  gpu = true,
+) {
   const names = ["window", "navigator", "Worker", "location"];
   const originals = names.map((name) =>
     Object.getOwnPropertyDescriptor(globalThis, name),
@@ -350,5 +353,25 @@ test("finishing a busy frame immediately consumes the newest unseen media timest
     if (original)
       Object.defineProperty(globalThis, "createImageBitmap", original);
     else Reflect.deleteProperty(globalThis, "createImageBitmap");
+  }
+});
+
+test("fast capture is preferred without requiring a 60 fps camera", async () => {
+  let requested: MediaStreamConstraints | undefined;
+  const env = environment(async (constraints) => {
+    requested = constraints;
+    return stream().value;
+  });
+  const camera = new CameraService(env.video);
+  try {
+    await camera.start();
+    const video = requested!.video as MediaTrackConstraints;
+    assert.deepEqual(video.frameRate, { ideal: 60, max: 60 });
+    assert.equal(requested!.audio, false);
+    // No minimum/exact frame rate: ordinary 30 fps devices remain eligible.
+    assert.equal(camera.active, true);
+  } finally {
+    camera.stop();
+    env.restore();
   }
 });

@@ -15,9 +15,9 @@ self.onmessage = async ({ data }) => {
         canvas: new OffscreenCanvas(640, 480),
         runningMode: "VIDEO",
         numHands: 2,
-        minHandDetectionConfidence: 0.5,
-        minHandPresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
+        minHandDetectionConfidence: data.thresholds?.detection ?? 0.35,
+        minHandPresenceConfidence: data.thresholds?.presence ?? 0.35,
+        minTrackingConfidence: data.thresholds?.tracking ?? 0.5,
       });
       self.postMessage({ type: "ready", backend: "webgl2 hands" });
     } catch (error) {

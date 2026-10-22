@@ -46,6 +46,33 @@
   </style>
   <h1>Real recording · GPU hand model comparison</h1>
   <p>Local replay only. No camera access or internet uploads.</p>
+  <label
+    >Palm detection threshold<input
+      id="detection"
+      type="number"
+      min="0"
+      max="1"
+      step="0.05"
+      value="0.35"
+  /></label>
+  <label
+    >Hand presence threshold<input
+      id="presence"
+      type="number"
+      min="0"
+      max="1"
+      step="0.05"
+      value="0.35"
+  /></label>
+  <label
+    >Tracking overlap threshold<input
+      id="tracking"
+      type="number"
+      min="0"
+      max="1"
+      step="0.05"
+      value="0.5"
+  /></label>
   <label>Recording path<input id="path" /></label
   ><button id="run">Run hand detector on the recording</button>
   <output id="status" role="status">Ready</output

@@ -68,7 +68,15 @@ function draw(row?: Row) {
     );
   });
   row?.fused
-    .filter((p) => p.name.endsWith("wrist"))
+    .filter(
+      (p) =>
+        p.name.endsWith("wrist") &&
+        p.score >= 0.35 &&
+        p.x >= 0 &&
+        p.x <= 1 &&
+        p.y >= 0 &&
+        p.y <= 1,
+    )
     .forEach((p) => {
       const x = (1 - p.x) * canvas.width,
         y = p.y * canvas.height;
@@ -103,7 +111,13 @@ el<HTMLButtonElement>("run").onclick = async () => {
         worker!.postMessage(data, transfer);
       });
     status.textContent = "Loading the local GPU hand model…";
-    await request({ type: "init" });
+    const thresholds = Object.fromEntries(
+      ["detection", "presence", "tracking"].map((key) => [
+        key,
+        Number(el<HTMLInputElement>(key).value),
+      ]),
+    );
+    await request({ type: "init", thresholds });
     rows = [];
     const fusion = new HandFusion();
     for (const [i, frame] of baseline.frames.entries()) {
@@ -149,12 +163,14 @@ el<HTMLButtonElement>("run").onclick = async () => {
       `${rows.length} frames · left ${counts.left} · right ${counts.right} · both ${counts.both} · none ${counts.none} · inference p50 ${sorted[Math.floor(sorted.length * 0.5)].toFixed(1)} ms / p95 ${sorted[Math.floor(sorted.length * 0.95)].toFixed(1)} ms`;
     el<HTMLTextAreaElement>("result").value = JSON.stringify({
       counts,
+      thresholds,
       frames: rows.map((r) => ({
         time: r.time,
         fused: r.fused.filter((p) => p.name.endsWith("wrist")),
         latency: r.latency,
         hands: r.hands.map((h, i) => ({
           wrist: h[0],
+          landmarks: h,
           category: r.handedness[i][0],
         })),
       })),

@@ -252,7 +252,9 @@ export function App({
                       />
                     ))}
                 </svg>
-                <div className="camera-caption">Keep both hands in view.</div>
+                <div className="camera-caption">
+                  Leave room below both hands. Step back for wide swings.
+                </div>
               </>
             )}
           </div>

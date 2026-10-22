@@ -111,3 +111,82 @@ test("switching between palm and pose anchors cannot create a slice across the c
   fusion.reset();
   assert.deepEqual(fusion.previous, {});
 });
+
+test("overlapping copies of the right palm cannot become a left-hand recovery", () => {
+  const fusion = new HandFusion();
+  fusion.fuse(
+    body,
+    packet([
+      [0.8, 0.6],
+      [0.2, 0.6],
+    ]),
+    1,
+  );
+  const duplicate = packet(
+    [
+      [0.21, 0.61],
+      [0.22, 0.62],
+    ],
+    ["Left", "Right"],
+    [0.99, 0.95],
+  );
+  // Realistic wrist-to-middle-MCP spans, rather than coincident test points.
+  duplicate.hands.forEach((h) => {
+    h[0].y += 0.1;
+    h[9].y -= 0.1;
+  });
+  const out = fusion.fuse(body, duplicate, 1.033);
+  assert.equal(out.filter((p) => p.source === "hand").length, 1);
+  assert.equal(out.find((p) => p.name === "right_wrist")!.source, "hand");
+  assert.equal(out.find((p) => p.name === "left_wrist")!.source, "pose");
+  assert.equal(saberInput(out, 1.033).validArms!.left, false);
+});
+
+test("fast crossing hands keep ownership using recent motion with ambiguous handedness", () => {
+  const fusion = new HandFusion();
+  fusion.fuse(
+    [],
+    packet([
+      [0.8, 0.4],
+      [0.2, 0.4],
+    ]),
+    1,
+  );
+  fusion.fuse(
+    [],
+    packet([
+      [0.6, 0.4],
+      [0.4, 0.4],
+    ]),
+    1.04,
+  );
+  const out = fusion.fuse(
+    [],
+    packet(
+      [
+        [0.4, 0.4],
+        [0.6, 0.4],
+      ],
+      ["Right", "Right"],
+      [0.5, 0.5],
+    ),
+    1.08,
+  );
+  assert.equal(out.find((p) => p.name === "left_wrist")!.x, 0.4);
+  assert.equal(out.find((p) => p.name === "right_wrist")!.x, 0.6);
+  const missing = fusion.fuse([], packet([]), 1.11);
+  assert.equal(
+    missing.every((p) => p.score === 0),
+    true,
+  );
+  // Reacquisition after a long gap has no velocity hint from the old swing.
+  const returned = fusion.fuse(
+    [],
+    packet([
+      [0.8, 0.4],
+      [0.2, 0.4],
+    ]),
+    2,
+  );
+  assert.equal(returned.find((p) => p.name === "left_wrist")!.x, 0.8);
+});
