@@ -9,19 +9,44 @@ export const RIGHT_COLOR = ARENA.right;
 export const saberColor = (arm: GameEvent["arm"]) =>
   arm === "left" ? LEFT_COLOR : RIGHT_COLOR;
 
+/** Fine molded-surface grain, sampled as linear roughness rather than color. */
+function surfaceRoughness() {
+  const size = 64;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const value = 208 + ((x * 73 + y * 151 + x * y * 19) % 31);
+      const index = (y * size + x) * 4;
+      pixels.set([value, value, value, 255], index);
+    }
+  }
+  const texture = new THREE.DataTexture(pixels, size, size);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(3, 3);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 /** Solid beveled note, with the compact white wedge used in the visual reference. */
 export function createBlock(e: GameEvent): THREE.Group {
   const group = new THREE.Group();
   const size = e.target.radius * 2 * PLAY_SCALE;
   const color = saberColor(e.arm);
   const shell = new THREE.Mesh(
-    new RoundedBoxGeometry(size, size, size, 2, size * 0.065),
-    new THREE.MeshStandardMaterial({
-      color,
+    new RoundedBoxGeometry(size, size, size, 4, size * 0.08),
+    new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(color).multiplyScalar(0.24),
       emissive: color,
-      emissiveIntensity: 0.48,
-      roughness: 0.24,
-      metalness: 0.12,
+      emissiveIntensity: 0.018,
+      roughness: 0.32,
+      roughnessMap: surfaceRoughness(),
+      metalness: 0.22,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.18,
+      envMapIntensity: 0.75,
     }),
   );
   shell.geometry.computeBoundingBox();
@@ -35,7 +60,10 @@ export function createBlock(e: GameEvent): THREE.Group {
   arrow.closePath();
   const mark = new THREE.Mesh(
     new THREE.ShapeGeometry(arrow),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1.8, 1.8, 1.8),
+      toneMapped: false,
+    }),
   );
   mark.position.set(0, 0, size / 2 + 0.004);
   group.add(mark);
@@ -44,20 +72,20 @@ export function createBlock(e: GameEvent): THREE.Group {
     for (const horizontal of [false, true]) {
       const edge = new THREE.Mesh(
         new THREE.BoxGeometry(
-          horizontal ? size * 0.82 : size * 0.012,
-          horizontal ? size * 0.012 : size * 0.82,
+          horizontal ? size * 0.8 : size * 0.009,
+          horizontal ? size * 0.009 : size * 0.8,
           size * 0.006,
         ),
         new THREE.MeshBasicMaterial({
-          color: e.arm === "left" ? 0xff7588 : 0x72c5ff,
-          transparent: true,
-          opacity: 0.5,
+          color: new THREE.Color(color)
+            .lerp(new THREE.Color(0xffffff), 0.12)
+            .multiplyScalar(5),
           toneMapped: false,
         }),
       );
       edge.position.set(
-        horizontal ? 0 : side * size * 0.44,
-        horizontal ? side * size * 0.44 : 0,
+        horizontal ? 0 : side * size * 0.425,
+        horizontal ? side * size * 0.425 : 0,
         size / 2 + 0.002,
       );
       group.add(edge);
@@ -85,6 +113,11 @@ export function splitBlock(source: THREE.Group, angle: number): THREE.Group {
       if (!(object instanceof THREE.Mesh)) return;
       object.geometry = object.geometry.clone();
       const material = (object.material as THREE.Material).clone();
+      if (
+        material instanceof THREE.MeshStandardMaterial &&
+        material.roughnessMap
+      )
+        material.roughnessMap = material.roughnessMap.clone();
       material.clippingPlanes = [plane];
       material.clipShadows = true;
       material.transparent = true;
@@ -98,7 +131,7 @@ export function splitBlock(source: THREE.Group, angle: number): THREE.Group {
     const cap = new THREE.Mesh(
       new THREE.PlaneGeometry(width * Math.SQRT2, width),
       new THREE.MeshBasicMaterial({
-        color: 0xfff4e7,
+        color: new THREE.Color(3.5, 3.2, 2.8),
         transparent: true,
         opacity: 0.8,
         side: THREE.DoubleSide,

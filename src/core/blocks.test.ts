@@ -23,7 +23,10 @@ test("solid cube extents, direction wedge and rotated hit face share the same sc
   const size = note.target.radius * 2 * PLAY_SCALE;
   for (const dimension of dimensions)
     assert.ok(Math.abs(dimension - size) < 1e-6);
-  assert.equal(shell.material.color.getHex(), LEFT_COLOR);
+  assert.equal(
+    shell.material.color.getHex(),
+    new THREE.Color(LEFT_COLOR).multiplyScalar(0.24).getHex(),
+  );
   assert.equal(block.rotation.z, blockAngle(note));
   assert.ok(block.children[1].position.z > size / 2);
 });
@@ -45,6 +48,10 @@ test("cut fragments preserve the actual cube and glyph with independent resource
     const original = source.children[0] as THREE.Mesh;
     assert.notEqual(fragment.geometry, original.geometry);
     assert.notEqual(fragment.material, original.material);
+    const material = fragment.material as THREE.MeshPhysicalMaterial;
+    const originalMaterial = original.material as THREE.MeshPhysicalMaterial;
+    assert.notEqual(material.roughnessMap, originalMaterial.roughnessMap);
+    assert.equal(material.roughnessMap?.colorSpace, THREE.NoColorSpace);
     assert.equal(
       (fragment.material as THREE.Material).clippingPlanes!.length,
       1,

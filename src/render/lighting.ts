@@ -6,7 +6,7 @@ export const ARENA = {
   left: 0xf51d43,
   right: 0x1678ff,
   ambient: 0xa8c2ff,
-  ambientIntensity: 1.5,
+  ambientIntensity: 0.22,
   fillIntensity: 18,
   beat: 0x438dff,
   beatIntensity: 12,
@@ -23,12 +23,12 @@ export function arenaLighting(now: number, hitTime: number, reduced: boolean) {
   };
 }
 
-/** A feathered local halo, without a full-screen bloom pass or brightened HUD. */
-export function neonGlow(color: number, opacity: number) {
+/** A feathered local halo with optional HDR radiance for the bloom pass. */
+export function neonGlow(color: number, opacity: number, radiance = 1) {
   return new THREE.ShaderMaterial({
     uniforms: {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-      glowColor: { value: new THREE.Color(color) },
+      glowColor: { value: new THREE.Color(color).multiplyScalar(radiance) },
       glowOpacity: { value: opacity },
     },
     vertexShader: `

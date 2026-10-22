@@ -1,4 +1,9 @@
 import * as THREE from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type {
   Beatmap,
   GameEvent,
@@ -22,6 +27,10 @@ import {
 } from "./blocks.ts";
 export class StageRenderer {
   renderer: THREE.WebGLRenderer;
+  composer: EffectComposer;
+  bloom: UnrealBloomPass;
+  output: OutputPass;
+  environment: THREE.WebGLRenderTarget;
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
   root: HTMLElement;
@@ -60,16 +69,37 @@ export class StageRenderer {
       alpha: true,
       powerPreference: "high-performance",
     });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.renderer.localClippingEnabled = true;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.NoToneMapping;
-    this.renderer.toneMappingExposure = 1;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
     this.renderer.setClearColor(ARENA.background, 0);
     root.appendChild(this.renderer.domElement);
     this.scene.fog = new THREE.FogExp2(ARENA.background, 0.024);
     this.camera.position.set(0, 2.7, 7.2);
     this.camera.lookAt(0, 2.2, -9);
+    const room = new RoomEnvironment();
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.environment = pmrem.fromScene(room, 0.04);
+    this.scene.environment = this.environment.texture;
+    this.scene.environmentIntensity = 0.15;
+    room.dispose();
+    pmrem.dispose();
+    const key = new THREE.DirectionalLight(0xe5efff, 2);
+    key.position.set(-4, 8, 2);
+    this.scene.add(key);
+    const rim = new THREE.DirectionalLight(0x81baff, 1.4);
+    rim.position.set(5, 2, -8);
+    this.scene.add(rim);
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.renderTarget1.samples = 2;
+    this.composer.renderTarget2.samples = 2;
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.5, 0.35, 1.3);
+    this.output = new OutputPass();
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(this.output);
     this.scene.add(
       new THREE.AmbientLight(ARENA.ambient, ARENA.ambientIntensity),
     );
@@ -88,9 +118,10 @@ export class StageRenderer {
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(10, 52),
       new THREE.MeshStandardMaterial({
-        color: 0x060a13,
-        roughness: 0.24,
-        metalness: 0.8,
+        color: 0x020307,
+        roughness: 0.6,
+        metalness: 0.15,
+        envMapIntensity: 0.002,
       }),
     );
     floor.rotation.x = -Math.PI / 2;
@@ -235,17 +266,35 @@ export class StageRenderer {
         color = i ? RIGHT_COLOR : LEFT_COLOR;
       const length = SABER_LENGTH * PLAY_SCALE;
       const glow = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.065, 0.065, length, 12),
-        neonGlow(color, 0.72),
+        new THREE.CylinderGeometry(0.085, 0.085, length, 16),
+        neonGlow(color, 0.65, 8),
       );
       glow.material.depthTest = false;
       this.glows.push(glow);
       glow.position.y = length / 2;
       const core = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.028, 0.028, length, 12),
-        new THREE.MeshBasicMaterial({ color: 0xf4faff, depthTest: false }),
+        new THREE.CylinderGeometry(0.022, 0.022, length, 12),
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(4, 4, 4),
+          depthTest: false,
+          toneMapped: false,
+        }),
       );
       core.position.y = length / 2;
+      const sheath = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 0.04, length, 12),
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(color).multiplyScalar(6),
+          toneMapped: false,
+          transparent: true,
+          opacity: 0.65,
+          depthWrite: false,
+          depthTest: false,
+        }),
+      );
+      sheath.position.y = length / 2;
+      const spill = new THREE.PointLight(color, 22, 7, 2);
+      spill.position.y = length * 0.6;
       const hilt = new THREE.Mesh(
         new THREE.CylinderGeometry(0.055, 0.065, 0.25, 12),
         new THREE.MeshStandardMaterial({
@@ -259,7 +308,7 @@ export class StageRenderer {
         new THREE.BoxGeometry(0.19, 0.045, 0.12),
         new THREE.MeshBasicMaterial({ color }),
       );
-      saber.add(glow, core, hilt, guard);
+      saber.add(glow, sheath, core, hilt, guard, spill);
       saber.children.forEach((part) => (part.renderOrder = 10));
       saber.visible = false;
       this.scene.add(saber);
@@ -267,9 +316,11 @@ export class StageRenderer {
       const trail = new THREE.Mesh(
         new THREE.BufferGeometry(),
         new THREE.MeshBasicMaterial({
-          color: i ? RIGHT_COLOR : LEFT_COLOR,
+          color: new THREE.Color(i ? RIGHT_COLOR : LEFT_COLOR).multiplyScalar(
+            4,
+          ),
           transparent: true,
-          opacity: 0.28,
+          opacity: 0.4,
           side: THREE.DoubleSide,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
@@ -334,6 +385,7 @@ export class StageRenderer {
     const w = this.root.clientWidth,
       h = this.root.clientHeight;
     this.renderer.setSize(w, h);
+    this.composer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -672,7 +724,9 @@ export class StageRenderer {
         }
       });
     }
-    this.renderer.render(this.scene, this.camera);
+    // Bloom only affects the WebGL stage; React's HUD stays sharp above it.
+    this.bloom.enabled = !this.settings.reducedEffects;
+    this.composer.render();
   }
   disposeObject(root: THREE.Object3D) {
     root.traverse((o) => {
@@ -683,7 +737,8 @@ export class StageRenderer {
       ) {
         o.geometry?.dispose();
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-          if ("map" in m) (m.map as THREE.Texture | null)?.dispose();
+          for (const value of Object.values(m))
+            if (value instanceof THREE.Texture) value.dispose();
           m.dispose();
         }
       }
@@ -692,6 +747,11 @@ export class StageRenderer {
   dispose() {
     this.resize.disconnect();
     this.disposeObject(this.scene);
+    this.scene.environment = null;
+    this.environment.dispose();
+    this.bloom.dispose();
+    this.output.dispose();
+    this.composer.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
