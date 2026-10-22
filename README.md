@@ -47,7 +47,7 @@ The included track is an original, locally generated instrumental development de
 - [Controls, tracking recovery, and scoring](docs/PLAYING.md) — blade behavior, timing windows, and results.
 - [Development and deployment](docs/DEVELOPMENT.md) — checks, architecture, model preparation, and static hosting.
 - [Verification report](docs/VERIFICATION.md) — measured results and outstanding human tests.
-- [Synthetic browser fixture](tests/README.md) — repeatable application-flow checks using generated landmarks.
+- [Tracking QA and browser fixture](tests/README.md) — local recording replay, responsiveness checks, and synthetic application-flow tests; reusable through the project `$tracking-qa` skill.
 - [Content production](docs/CONTENT.md) — authoring music/maps and preserving version compatibility.
 - [Brand assets](public/brand/README.md) and [third-party notices](docs/THIRD_PARTY.md).
 

@@ -19,6 +19,16 @@ These tests do not establish camera accuracy, actual standing-distance comfort, 
 
 ## Real-camera tracking recording
 
+For repeatable capture/replay investigations and responsiveness checks, use the project [tracking-qa skill](../.agents/skills/tracking-qa/SKILL.md), invoked as `$tracking-qa`. It includes a read-only privacy preflight:
+
+```sh
+python3 .agents/skills/tracking-qa/scripts/check_local_capture.py
+# Replace YOUR_CAPTURE with the local directory name before running:
+python3 .agents/skills/tracking-qa/scripts/check_local_capture.py work/tracking/YOUR_CAPTURE
+```
+
+Keep all videos, traces, extracted frames, and detailed review artifacts local under ignored `work/tracking/` directories. The preflight rejects tracked/staged capture files, unignored artifacts, and symlinks; it never reads media contents or uploads data. Recheck before publication and inspect staged paths for private files moved outside that namespace. Serve captures only through the loopback development server. Do not copy them into public assets, hosted previews, or remote analysis services.
+
 Open `/tests/tracking.html` at the same local dev-server origin. This development-only recorder uses the real `CameraService`, GPU hand/pose workers, fixed mapping, and confidence/freshness rules. Enable the camera preview, then press **Record 20 seconds**. A five-second countdown precedes the recording; it stops the camera automatically after 20 seconds. Stop can end a recording early. Audio is never requested.
 
 Keep both wrists visible and reproduce slow/fast sideways and vertical swings. The mirrored overlay shows wrist coordinates and confidence, arm landmarks, inference time, and frame delivery age. After recording, use the time slider and candidate failure buttons to compare visible wrists against low-confidence, out-of-frame, or stale detections. These flags are not ground-truth tracking accuracy: verify wrist visibility in the video. Camera media timestamps align the trace to the recording; encoder startup can add a small offset.
@@ -34,3 +44,15 @@ The raw WebM and JSON detection trace remain in browser memory until saved expli
 For private captured poses, expand **Local recorded hand poses** in `/tests/browser.html`, supply an ignored local capture directory and candidate trace filename from `/tests/hand-replay.html`, then choose **Replay recorded hands** and **Play**. After the trace loads, **Recorded hand time** / **Inspect recorded hand pose** holds a chosen frame. The banner labels recorded input and its paused/playing timestamp; it does not represent current live camera tracking. Existing image-only traces and newer traces with world coordinates are both supported. Keep all captures and review images ignored and local.
 
 Glove smoothing affects only relative joint shape. During articulated/recorded replay, verify fast bends and rotations stay responsive, wrist/saber movement stays immediate, and loss/reacquisition never blends a stale hand. Camera joint overlays intentionally remain raw. The deterministic smoothing tests quantify stationary jitter and fast response separately; they are not human latency measurements.
+
+Run the focused production-code checks with:
+
+```sh
+node --experimental-strip-types --test src/core/hand-smoothing.test.ts src/core/articulation.test.ts
+```
+
+When changing diagnostic pages, also type-check their separate development entry points:
+
+```sh
+pnpm exec tsc --noEmit --target ES2023 --lib ES2023,DOM,DOM.Iterable --module ESNext --moduleResolution Bundler --allowImportingTsExtensions --strict --skipLibCheck --jsx react-jsx tests/browser.tsx tests/hand-pose.ts tests/hand-replay.ts tests/tracking.ts node_modules/vite/client.d.ts
+```
