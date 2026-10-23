@@ -46,6 +46,7 @@ The included track is an original, locally generated instrumental development de
 
 - [Controls, tracking recovery, and scoring](docs/PLAYING.md) — blade behavior, timing windows, and results.
 - [Development and deployment](docs/DEVELOPMENT.md) — checks, architecture, model preparation, and static hosting.
+- [Production delivery](docs/production-delivery.md) — exact-commit CI gates and the project-scoped deployment token.
 - [Verification report](docs/VERIFICATION.md) — measured results and outstanding human tests.
 - [Tracking QA and browser fixture](tests/README.md) — local recording replay, responsiveness checks, and synthetic application-flow tests; reusable through the project `$tracking-qa` skill.
 - [Content production](docs/CONTENT.md) — authoring music/maps and preserving version compatibility.
