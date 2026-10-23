@@ -71,7 +71,7 @@ Brand artwork, source PNGs, export dimensions, and regeneration notes live in [p
 
 Run `pnpm install --frozen-lockfile && pnpm build`, then serve **all of `dist/`** on any HTTPS static host. No backend, API keys, account system or analytics are needed. Keep model/audio/map files at their built paths. The app currently targets the origin root; configuring a subpath requires updating the absolute content/model URLs. For restrictive Content Security Policy, allow same-origin module and classic workers, local WASM/assets, blob image handling, WebGPU and WebGL2; do not add runtime CDNs.
 
-Use a stable HTTPS origin so IndexedDB results survive sessions. Test camera permission and WebGPU adapter/backend initialization on the actual deployment. The app is hosted at [bodybeat.vercel.app](https://bodybeat.vercel.app), linked to this repository’s `main` branch. Ordered CI delivery is not configured; Git pushes trigger Vercel builds.
+Use a stable HTTPS origin so IndexedDB results survive sessions. Test camera permission and WebGPU adapter/backend initialization on the actual deployment. The app is hosted at [bodybeat.vercel.app](https://bodybeat.vercel.app). Production delivery on `main` waits for the exact commit’s secret scan, dependency audit, tests, content checks and build, then verifies the pinned Vercel project before deploying that commit. The application needs no Infisical keys; its deployment token belongs only to this Vercel project and GitHub’s main-only `Production` environment. Direct Vercel Git builds are disabled after the gated replacement is verified. See [Production delivery](production-delivery.md).
 
 ## Privacy and limitations
 
