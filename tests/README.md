@@ -19,12 +19,12 @@ These tests do not establish camera accuracy, actual standing-distance comfort, 
 
 ## Real-camera tracking recording
 
-For repeatable capture/replay investigations and responsiveness checks, use the project [tracking-qa skill](../.agents/skills/tracking-qa/SKILL.md), invoked as `$tracking-qa`. It includes a read-only privacy preflight:
+For repeatable capture/replay investigations and responsiveness checks, use the project [bodybeat_tracking-qa skill](../.agents/skills/bodybeat_tracking-qa/SKILL.md), invoked as `$bodybeat_tracking-qa`. It includes a read-only privacy preflight:
 
 ```sh
-python3 .agents/skills/tracking-qa/scripts/check_local_capture.py
+python3 .agents/skills/bodybeat_tracking-qa/scripts/check_local_capture.py
 # Replace YOUR_CAPTURE with the local directory name before running:
-python3 .agents/skills/tracking-qa/scripts/check_local_capture.py work/tracking/YOUR_CAPTURE
+python3 .agents/skills/bodybeat_tracking-qa/scripts/check_local_capture.py work/tracking/YOUR_CAPTURE
 ```
 
 Keep all videos, traces, extracted frames, and detailed review artifacts local under ignored `work/tracking/` directories. The preflight rejects tracked/staged capture files, unignored artifacts, and symlinks; it never reads media contents or uploads data. Recheck before publication and inspect staged paths for private files moved outside that namespace. Serve captures only through the loopback development server. Do not copy them into public assets, hosted previews, or remote analysis services.

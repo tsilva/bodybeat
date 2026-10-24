@@ -1,4 +1,0 @@
-interface:
-  display_name: "Tracking QA"
-  short_description: "Replay local captures and check hand responsiveness"
-  default_prompt: "Use $tracking-qa to investigate tracking gaps and verify responsive hand and saber motion with local recordings."

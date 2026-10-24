@@ -45,7 +45,7 @@ Per-frame recognition and rendering live outside React. UI snapshots update at a
 
 ## End-to-end regression checks
 
-The project [tracking-qa skill](../.agents/skills/tracking-qa/SKILL.md) packages the local recording/replay investigation, privacy preflight, and hand/saber responsiveness checks. Invoke `$tracking-qa` for tracking regressions. Personal captures and traces must remain local under gitignored `work/tracking/`; the skill and helper contain no recordings.
+The project [bodybeat_tracking-qa skill](../.agents/skills/bodybeat_tracking-qa/SKILL.md) packages the local recording/replay investigation, privacy preflight, and hand/saber responsiveness checks. Invoke `$bodybeat_tracking-qa` for tracking regressions. Personal captures and traces must remain local under gitignored `work/tracking/`; the skill and helper contain no recordings.
 
 `pnpm test` also covers complete controller sessions, versioned best-score persistence, retry, focused-control keyboard shortcuts, delayed cancellation, stalled/stale tracking, and camera permission/resource handling. For real-browser scored-session checks without a person, use the explicitly labeled [local synthetic fixture](../tests/README.md). Its real music, renderer, interpreter, engine and IndexedDB exercise the application flow, while its synthetic landmarks do not establish real-camera quality. It is excluded from the production build. For diagnosing actual wrist failures, the local `/tests/tracking.html` recorder captures a silent 20-second camera clip and timestamped model trace, with mirrored overlays and candidate failure review. Recordings stay local and are never part of a production build; see the fixture guide for capture and privacy details.
 

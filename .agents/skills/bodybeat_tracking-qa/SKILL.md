@@ -1,5 +1,5 @@
 ---
-name: tracking-qa
+name: bodybeat_tracking-qa
 description: "Investigate Bodybeat hand-tracking gaps, replay local camera recordings through the GPU detector, and verify finger smoothing and saber responsiveness. Use for tracking, articulation, and fast-swing regressions; not for general visual design or deployment."
 ---
 
@@ -13,11 +13,11 @@ Run commands from the Git root. Read [the fixture guide](../../../tests/README.m
 - Before recording, replay, export, or publication, run the privacy check below. With no argument it checks the storage namespace; with a capture directory it also requires nonempty `recording.webm` and `baseline.json` and checks every contained artifact. It rejects tracked/staged capture files, unignored paths and symlinks. Resolve failures before proceeding; do not delete a recording to make a check pass.
 
 ```sh
-python3 .agents/skills/tracking-qa/scripts/check_local_capture.py
-python3 .agents/skills/tracking-qa/scripts/check_local_capture.py work/tracking/YOUR_CAPTURE
+python3 .agents/skills/bodybeat_tracking-qa/scripts/check_local_capture.py
+python3 .agents/skills/bodybeat_tracking-qa/scripts/check_local_capture.py work/tracking/YOUR_CAPTURE
 ```
 
-Replace `YOUR_CAPTURE` with the chosen directory. The helper uses Python 3.10+ and Git, with no additional packages. The check is read-only and prints only aggregate counts. It does not inspect media contents or prove that a renamed private file elsewhere is safe: also review `git diff --cached --name-status` before any commit. Never copy a capture out of ignored storage to bypass a browser loading problem. When editing the privacy helper, run `python3 .agents/skills/tracking-qa/scripts/test_check_local_capture.py`; its disposable repositories contain only synthetic placeholders.
+Replace `YOUR_CAPTURE` with the chosen directory. The helper uses Python 3.10+ and Git, with no additional packages. The check is read-only and prints only aggregate counts. It does not inspect media contents or prove that a renamed private file elsewhere is safe: also review `git diff --cached --name-status` before any commit. Never copy a capture out of ignored storage to bypass a browser loading problem. When editing the privacy helper, run `python3 .agents/skills/bodybeat_tracking-qa/scripts/test_check_local_capture.py`; its disposable repositories contain only synthetic placeholders.
 
 Use a loopback-only development origin. Reuse the existing server; otherwise run `pnpm dev --port auto` and report its printed URL. Do not expose captures through a LAN bind, tunnel or hosted preview. Follow the user's Brave Stable Agents-profile preference: load the bundled Browser runtime/documentation and explicitly select `agent.browsers.get("brave")`. If unavailable, request reconnection rather than selecting another browser. Read private pixels only with local browser tools; do not send them to external image/video analysis services.
 
