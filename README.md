@@ -53,3 +53,7 @@ The included track is an original, locally generated instrumental development de
 - [Brand assets](public/brand/README.md) and [third-party notices](docs/THIRD_PARTY.md).
 
 Settings, optional timing, and best scores stay in browser-local storage. Camera frames stay in memory and are never uploaded or saved. Reuse the same origin and port to retain your settings and scores between local sessions.
+
+## License
+
+[MIT License](LICENSE).

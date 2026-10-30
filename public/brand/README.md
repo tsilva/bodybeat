@@ -36,3 +36,7 @@ python3 /Users/tsilva/.codex/skills/private-skills/create-image-assets/scripts/d
 ```
 
 After derivation, restore the purple web-manifest colors and root scope/start URL, use `purpose: any`, composite the social export over `#100d1d`, crop root `logo.png` to its visible badge with a modest transparent margin, and update its dimensions in `manifest.json`. Preserve the source PNGs.
+
+## License
+
+[MIT License](../../LICENSE).

@@ -56,3 +56,7 @@ When changing diagnostic pages, also type-check their separate development entry
 ```sh
 pnpm exec tsc --noEmit --target ES2023 --lib ES2023,DOM,DOM.Iterable --module ESNext --moduleResolution Bundler --allowImportingTsExtensions --strict --skipLibCheck --jsx react-jsx tests/browser.tsx tests/hand-pose.ts tests/hand-replay.ts tests/tracking.ts node_modules/vite/client.d.ts
 ```
+
+## License
+
+[MIT License](../LICENSE).
