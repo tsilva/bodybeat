@@ -2,6 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 import { SessionController } from "./services/session.ts";
 import { HAND_BONES } from "./core/articulation.ts";
 import type { View } from "./services/session.ts";
+import {
+  analyticsAvailable,
+  analyticsPreferenceKey,
+  readAnalyticsPreference,
+  setAnalyticsEnabled,
+  storeAnalyticsPreference,
+} from "./services/analytics.ts";
 import "./style.css";
 function practiceDirection(direction?: [number, number]) {
   if (!direction) return "";
@@ -105,6 +112,20 @@ export function App({
     [helpOpen, setHelpOpen] = useState(false),
     [graphicsError, setGraphicsError] = useState(""),
     [videoAspect, setVideoAspect] = useState(4 / 3);
+  const [analyticsAllowed, setAnalyticsAllowed] = useState(
+    readAnalyticsPreference,
+  );
+  useEffect(() => {
+    setAnalyticsEnabled(analyticsAllowed);
+  }, [analyticsAllowed]);
+  useEffect(() => {
+    const syncAnalyticsPreference = (event: StorageEvent) => {
+      if (event.key === analyticsPreferenceKey || event.key === null)
+        setAnalyticsAllowed(readAnalyticsPreference());
+    };
+    window.addEventListener("storage", syncAnalyticsPreference);
+    return () => window.removeEventListener("storage", syncAnalyticsPreference);
+  }, []);
   useEffect(() => {
     let c: SessionController;
     try {
@@ -822,10 +843,36 @@ export function App({
             >
               <Icon name="close" />
             </button>
-            {settingsOpen && c ? (
+            {settingsOpen && (
               <>
                 <span className="eyebrow">MAKE IT FEEL RIGHT</span>
                 <h2>Your settings.</h2>
+              </>
+            )}
+            {settingsOpen && analyticsAvailable && (
+              <>
+                <label className="setting">
+                  <span>Share usage analytics</span>
+                  <input
+                    type="checkbox"
+                    aria-describedby="analytics-description"
+                    checked={analyticsAllowed}
+                    onChange={(event) => {
+                      const allowed = event.target.checked;
+                      setAnalyticsEnabled(allowed);
+                      storeAnalyticsPreference(allowed);
+                      setAnalyticsAllowed(allowed);
+                    }}
+                  />
+                </label>
+                <p className="subtle" id="analytics-description">
+                  Google Analytics measures visits and uses an analytics cookie.
+                  You can turn this off here at any time.
+                </p>
+              </>
+            )}
+            {settingsOpen && c && (
+              <>
                 {(
                   [
                     "reducedMotion",
@@ -933,7 +980,8 @@ export function App({
                   not validate webcam tracking.
                 </p>
               </>
-            ) : (
+            )}
+            {!settingsOpen && (
               <>
                 <span className="eyebrow">TWO SABERS. ONE BEAT.</span>
                 <h2>Move with it.</h2>

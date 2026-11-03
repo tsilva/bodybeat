@@ -1,0 +1,13 @@
+version: 1
+vercel-project-id: prj_fHkpL0snJLJPLXPilVo9KBVFrJ7G
+websites:
+  bodybeat.tsilva.eu:
+    url: https://bodybeat.tsilva.eu/
+    availability: reachable
+    ga4: unverified
+    ga4-expectation: required
+    ga4-verification-path: /
+    sentry: unverified
+    sentry-expectation: required
+    sentry-verification-path: /
+    checked-on: 2026-11-03

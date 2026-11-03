@@ -8,7 +8,7 @@
 
 <p align="center"><a href="https://bodybeat.vercel.app">Live Demo</a></p>
 
-Bodybeat is a webcam rhythm game for players who want to move to music without a handheld controller. Your wrists steer two colored sabers: slice the matching arrows as they reach the hit line on a red-and-blue neon arena. Camera frames are processed on your device; there are no accounts, analytics, or application servers.
+Bodybeat is a webcam rhythm game for players who want to move to music without a handheld controller. Your wrists steer two colored sabers: slice the matching arrows as they reach the hit line on a red-and-blue neon arena. Camera frames and gameplay data stay on your device. The production site reports browser errors to Sentry and measures visits with Google Analytics. You can turn off usage analytics in Settings and play without an account.
 
 **Development MVP:** real-player tracking, movement comfort, and timing still need validation.
 
