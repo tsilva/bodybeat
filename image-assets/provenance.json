@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "profiles": [],
+  "sources": [
+    {
+      "path": "public/brand/sources/social-source.png",
+      "sha256": "44cac5b4c13315d2d08cbc961c65476b659902325c21467689a6b6ba9a71fbd7"
+    }
+  ],
+  "exports": [
+    {
+      "role": "social-preview",
+      "path": "public/brand/web-seo/og-image-1200x630.png",
+      "sha256": "f99b4bdaab472be4e061da5a67d1d4537bd2b0bebd24aa52a88d77541c860a90",
+      "source": "public/brand/sources/social-source.png"
+    }
+  ]
+}
