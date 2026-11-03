@@ -3,11 +3,31 @@
   "profiles": [],
   "sources": [
     {
+      "path": "public/brand/sources/logo-source.png",
+      "sha256": "2098e48c1d4530a533957b55fe83b15b52d8e303c8745f6c2073b8b6c92f9455"
+    },
+    {
+      "path": "public/brand/sources/icon-source.png",
+      "sha256": "3ed064be2e6ac576232e3102d754f663d23802218c6bb4658fe30e9ed1bfb8c2"
+    },
+    {
       "path": "public/brand/sources/social-source.png",
       "sha256": "44cac5b4c13315d2d08cbc961c65476b659902325c21467689a6b6ba9a71fbd7"
     }
   ],
   "exports": [
+    {
+      "role": "readme-logo",
+      "path": "logo.png",
+      "sha256": "f6aadfb023ee624cc44d6dcf5eef2d3543b71df74bc4d9b4b7f9b6cd248b9b34",
+      "source": "public/brand/sources/logo-source.png"
+    },
+    {
+      "role": "favicon",
+      "path": "public/brand/web-seo/favicon/favicon.ico",
+      "sha256": "b44da6374358b4ebaf68c336711cf8d35250f867fef63188f3b53f8ec5b946ad",
+      "source": "public/brand/sources/icon-source.png"
+    },
     {
       "role": "social-preview",
       "path": "public/brand/web-seo/og-image-1200x630.png",
