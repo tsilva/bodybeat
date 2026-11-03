@@ -27,7 +27,7 @@ pnpm dev --port auto
 
 Open the URL printed by the server. It chooses an available local port. The repository includes the model, demo music, and maps; no API keys or runtime CDN are needed. Camera access requires localhost or HTTPS.
 
-Choose **Take a look at the stage** to watch the full 72-second Neon Pulse demo without allowing a camera. Seeing the stage, moving targets, and song progress confirms that the preview loaded; it does not test tracking or save scores.
+The homepage puts **Play** and **Take a look at the stage** together with the soundtrack and quick-start instructions. Choose **Take a look at the stage** to watch the full 72-second Neon Pulse demo without allowing a camera. Seeing the stage, moving targets, and song progress confirms that the preview loaded; it does not test tracking or save scores.
 
 ## Play
 

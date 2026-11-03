@@ -284,77 +284,82 @@ export function App({
         </div>
         {!active && state === "welcome" && (
           <>
-            <section className="hero">
-              <div className="eyebrow">
-                <span className="status-dot" /> NO HEADSET. JUST YOU & THE
-                MUSIC.
+            <div className="welcome-overview">
+              <section className="hero">
+                <div className="eyebrow">
+                  <span className="status-dot" /> NO HEADSET. JUST YOU & THE
+                  MUSIC.
+                </div>
+                <h1>
+                  STEP IN.
+                  <br />
+                  <span className="hero-red">SLICE</span> THE
+                  <br className="hero-title-break" /> <em>BEAT.</em>
+                </h1>
+                <p className="hero-copy">
+                  Turn your hands into sabers.
+                  <br className="desktop-break" /> Cut through the rhythm. Own
+                  the next beat.
+                </p>
+                <div className="hero-actions">
+                  <button
+                    className="primary large"
+                    onClick={() => void c?.play()}
+                    disabled={!c}
+                  >
+                    <Icon name="camera" />
+                    Play
+                    <Icon name="arrow" />
+                  </button>
+                  <button
+                    className="preview-link"
+                    onClick={() => void c?.play(true)}
+                    disabled={!c}
+                  >
+                    <span className="play-circle">
+                      <Icon name="play" size={13} />
+                    </span>
+                    Take a look at the stage
+                    <span className="small-muted">72 sec preview</span>
+                  </button>
+                </div>
+                <div className="requirements">
+                  <Icon name="headphones" size={15} />
+                  <span>Camera on. Hands in view. No calibration.</span>
+                </div>
+              </section>
+              <div className="stage-label">
+                <span className="status-dot" />
+                NEON ARENA
+                <span className="stage-label-small">01 / RED × BLUE</span>
               </div>
-              <h1>
-                STEP IN.
-                <br />
-                <span className="hero-red">SLICE</span> THE
-                <br />
-                <em>BEAT.</em>
-              </h1>
-              <p className="hero-copy">
-                Turn your hands into sabers.
-                <br className="desktop-break" /> Cut through the rhythm. Own the
-                next beat.
-              </p>
-              <button
-                className="primary large"
-                onClick={() => void c?.play()}
-                disabled={!c}
-              >
-                <Icon name="camera" />
-                Play
-                <Icon name="arrow" />
-              </button>
-              <button
-                className="preview-link"
-                onClick={() => void c?.play(true)}
-                disabled={!c}
-              >
-                <span className="play-circle">
-                  <Icon name="play" size={13} />
-                </span>
-                Take a look at the stage
-                <span className="small-muted">72 sec preview</span>
-              </button>
-              <div className="requirements">
-                <Icon name="headphones" size={15} />
-                <span>Camera on. Hands in view. No calibration.</span>
+              <div className="welcome-stage-details">
+                <div className="stage-caption">
+                  <span className="color-key saber-left">L</span>
+                  <span>MOVE TO THE MUSIC</span>
+                  <span className="color-key saber-right">R</span>
+                </div>
+                <aside className="track-card">
+                  <img
+                    src="/content/neon-pulse/cover.png"
+                    alt="Neon Pulse album artwork"
+                  />
+                  <div>
+                    <span className="micro">01 / ORIGINAL SOUNDTRACK</span>
+                    <strong>{c?.track?.title ?? "Neon Pulse"}</strong>
+                    <span>
+                      120 BPM <i /> 1:12 <i /> Instrumental demo
+                    </span>
+                  </div>
+                  <span className="equalizer" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </aside>
               </div>
-            </section>
-            <div className="stage-label">
-              <span className="status-dot" />
-              NEON ARENA
-              <span className="stage-label-small">01 / RED × BLUE</span>
             </div>
-            <div className="stage-caption">
-              <span className="color-key saber-left">L</span>
-              <span>MOVE TO THE MUSIC</span>
-              <span className="color-key saber-right">R</span>
-            </div>
-            <aside className="track-card">
-              <img
-                src="/content/neon-pulse/cover.png"
-                alt="Neon Pulse album artwork"
-              />
-              <div>
-                <span className="micro">01 / ORIGINAL SOUNDTRACK</span>
-                <strong>{c?.track?.title ?? "Neon Pulse"}</strong>
-                <span>
-                  120 BPM <i /> 1:12 <i /> Instrumental demo
-                </span>
-              </div>
-              <span className="equalizer" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <i />
-              </span>
-            </aside>
             <section className="movement-strip" aria-label="Ready to play">
               <div className="movement">
                 <span className="movement-number">01</span>

@@ -25,6 +25,8 @@ Desktop/laptop requirements: a functioning WebGPU adapter **including inside mod
 
 **Try before allowing a camera:** “Take a look at the stage” plays the complete 72-second demo with targets. Stage preview never judges actions or saves a personal best. Settings → “Run stage + GPU tracking self-test” runs both actual GPU models on 90 synthetic frames alongside music/rendering. This checks the GPU/model path, not human tracking.
 
+When verifying homepage layout, use the Brave Agents profile and check the footer as well as both main buttons. Test a short desktop viewport and a narrow portrait viewport. The page should scroll normally if browser zoom or a smaller viewport needs more room.
+
 ## Architecture
 
 | Module                       | Responsibility                                                                                 |
