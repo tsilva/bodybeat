@@ -47,7 +47,7 @@ The included track is an original, locally generated instrumental development de
 - [Controls, tracking recovery, and scoring](docs/PLAYING.md) — blade behavior, timing windows, and results.
 - [Development and deployment](docs/DEVELOPMENT.md) — checks, architecture, model preparation, and static hosting.
 - [Production delivery](docs/production-delivery.md) — exact-commit CI gates and the project-scoped deployment token.
-- [Verification report](docs/VERIFICATION.md) — measured results and outstanding human tests.
+- [Verification guide](docs/testing.md) — automated checks, browser scenarios and human-test limitations.
 - [Tracking QA and browser fixture](tests/README.md) — local recording replay, responsiveness checks, and synthetic application-flow tests; reusable through the project `$bodybeat_tracking-qa` skill.
 - [Content production](docs/CONTENT.md) — authoring music/maps and preserving version compatibility.
 - [Brand assets](public/brand/README.md) and [third-party notices](docs/THIRD_PARTY.md).

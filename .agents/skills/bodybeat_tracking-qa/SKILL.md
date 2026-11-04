@@ -5,11 +5,11 @@ description: "Investigate Bodybeat hand-tracking gaps, replay local camera recor
 
 # Tracking QA
 
-Run commands from the Git root. Read [the fixture guide](../../../tests/README.md) for current controls and [the verification report](../../../docs/VERIFICATION.md) for measured results and limitations. Prefer an existing user-authorized capture over asking for another recording.
+Run commands from the Git root. Read [the fixture guide](../../../tests/README.md) for current controls and [the verification guide](../../../docs/testing.md) for repeatable checks and limitations. Prefer an existing user-authorized capture over asking for another recording.
 
 ## Keep personal captures local
 
-- Store video, baseline/candidate JSON, extracted frames, screenshots and reports only in `work/tracking/<capture>/`. The repository's `work/` ignore rule covers this directory. Never put captures in this skill, `public/`, `dist/`, fixtures, Git LFS, a commit, a PR attachment, cloud storage, or a remote QA service. Do not force-add ignored artifacts.
+- Store video, baseline/candidate JSON, extracted frames, and capture screenshots only in `work/tracking/<capture>/`. Store the written review in `.internal/qa/YYYY-MM-DD-tracking.md`; verify `/.internal/` is ignored and untracked before writing. Keep additional comparison evidence under `.internal/evidence/tracking/`. The repository's `work/` ignore rule covers this directory. Never put captures in this skill, `public/`, `dist/`, fixtures, Git LFS, a commit, a PR attachment, cloud storage, or a remote QA service. Do not force-add ignored artifacts.
 - Before recording, replay, export, or publication, run the privacy check below. With no argument it checks the storage namespace; with a capture directory it also requires nonempty `recording.webm` and `baseline.json` and checks every contained artifact. It rejects tracked/staged capture files, unignored paths and symlinks. Resolve failures before proceeding; do not delete a recording to make a check pass.
 
 ```sh
@@ -47,4 +47,4 @@ For captured poses, expand **Local recorded hand poses**, set **Local hand recor
 
 After changing tracking or rendering code, run `pnpm test`, `pnpm build`, `pnpm check:content`, `pnpm format:check`, and `git diff --check`. If diagnostic TypeScript changes, also run the explicit diagnostic-page type check documented in `tests/README.md`. Inspect the relevant browser path for UI/worker changes. Use the stage + GPU tracking self-test only when GPU/runtime performance is in scope; blank synthetic input does not validate real hands. Document changes and evidence in the existing guides. No new package/model is required for this workflow.
 
-Report the tested revision, source sample count, candidate settings, per-hand outcomes, reviewed failure times, responsiveness results, and remaining uncertainty. Keep detailed personal review artifacts local and share only necessary aggregate findings. Confirm the privacy check still passes. This skill does not authorize pushing, deployment, publication of captures, or starting another recording.
+Report the tested revision, source sample count, candidate settings, per-hand outcomes, reviewed failure times, responsiveness results, and remaining uncertainty. Keep detailed personal reviews in the ignored report/evidence paths and share only necessary aggregate findings. Update public guides with reusable procedures and limitations, without personal recording receipts or private-report links. Confirm the privacy check still passes. This skill does not authorize pushing, deployment, publication of captures, or starting another recording.

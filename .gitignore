@@ -6,3 +6,6 @@ work/
 .DS_Store
 *.tsbuildinfo
 __pycache__/
+
+# Private working reports and QA evidence
+/.internal/
