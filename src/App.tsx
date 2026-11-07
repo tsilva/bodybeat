@@ -237,6 +237,7 @@ export function App({
         <div
           className="stage-shell"
           ref={stageRef}
+          role="img"
           aria-label="Three-dimensional neon concert stage"
         />
         <div className={`camera-preview ${previewVisible ? "shown" : ""}`}>
