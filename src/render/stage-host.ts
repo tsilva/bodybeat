@@ -6,7 +6,7 @@ import type {
   InputSample,
   Settings,
 } from "../core/types.ts";
-import { StageRenderer } from "./stage.ts";
+import type { StageRenderer } from "./stage.ts";
 
 const MAX_BUFFERED_INPUTS = 8;
 
@@ -49,6 +49,7 @@ export class StageHost {
   private observer: ResizeObserver | null = null;
   private local: StageRenderer | null = null;
   private frameInFlight = false;
+  private disposed = false;
   private workerFrameTimes: number[] = [];
   private map: Beatmap | null = null;
   private latestInput: StageInput | null = null;
@@ -68,7 +69,7 @@ export class StageHost {
     this.onError = onError;
     const canvas = root.ownerDocument.createElement("canvas");
     if (typeof Worker === "undefined" || !canvas.transferControlToOffscreen) {
-      this.local = new StageRenderer(root, currentSettings);
+      void this.recover();
       return;
     }
 
@@ -84,7 +85,7 @@ export class StageHost {
       worker.onmessage = ({ data }: MessageEvent<StageResponse>) => {
         if (this.worker !== worker) return;
         if (data.type === "error") {
-          this.recover();
+          void this.recover();
           return;
         }
         this.frameInFlight = false;
@@ -95,7 +96,7 @@ export class StageHost {
       };
       worker.onerror = (event) => {
         event.preventDefault();
-        if (this.worker === worker) this.recover();
+        if (this.worker === worker) void this.recover();
       };
       const size = () => ({
         width: root.clientWidth,
@@ -116,8 +117,7 @@ export class StageHost {
       );
       this.observer.observe(root);
     } catch {
-      this.stopWorker();
-      this.local = new StageRenderer(root, currentSettings);
+      void this.recover();
     }
   }
 
@@ -132,9 +132,11 @@ export class StageHost {
     this.worker = null;
   }
 
-  private recover() {
+  private async recover() {
     this.stopWorker();
     try {
+      const { StageRenderer } = await import("./stage.ts");
+      if (this.disposed) return;
       const stage = new StageRenderer(this.root, this.settings);
       if (this.map) stage.load(this.map);
       if (this.latestInput) {
@@ -143,7 +145,7 @@ export class StageHost {
       }
       this.local = stage;
     } catch (error) {
-      this.onError(error);
+      if (!this.disposed) this.onError(error);
     }
   }
 
@@ -220,6 +222,7 @@ export class StageHost {
   }
 
   dispose() {
+    this.disposed = true;
     this.stopWorker();
     this.local?.dispose();
   }
