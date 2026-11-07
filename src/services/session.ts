@@ -19,7 +19,7 @@ import { loadPackage, validateTrack } from "../core/content.ts";
 import { AudioTransport } from "./audio.ts";
 import { CameraService, type PosePacket } from "./camera.ts";
 import { readLocal, writeLocal } from "./store.ts";
-import { StageRenderer } from "../render/stage.ts";
+import { StageHost } from "../render/stage-host.ts";
 export type CameraPort = Pick<
   CameraService,
   | "active"
@@ -34,7 +34,7 @@ export type CameraPort = Pick<
   | "stop"
 >;
 export type StagePort = Pick<
-  StageRenderer,
+  StageHost,
   | "settings"
   | "frameTimes"
   | "input"
@@ -206,7 +206,7 @@ export class SessionController {
     ).matches;
     this.stage =
       dependencies.stage?.(root, this.settings) ??
-      new StageRenderer(root, this.settings);
+      new StageHost(root, this.settings, (error) => this.fail(error));
     this.camera = dependencies.camera?.(video) ?? new CameraService(video);
     this.camera.onPose = (p) => this.pose(p);
     this.camera.onStatus = (status) => this.set({ status });

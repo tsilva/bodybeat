@@ -18,7 +18,6 @@ import {
   wristTracked,
   sameHandSource,
 } from "../core/sabers.ts";
-import type { GameEngine } from "../core/engine.ts";
 import { ARENA, arenaLighting, neonGlow } from "./lighting.ts";
 import { CutSparks } from "./sparks.ts";
 import { createFloorReflection } from "./floor.ts";
@@ -31,6 +30,13 @@ import {
   RIGHT_COLOR,
   saberColor,
 } from "./blocks.ts";
+type OffscreenStage = {
+  canvas: OffscreenCanvas;
+  pixelRatio: number;
+  width: number;
+  height: number;
+};
+
 export class StageRenderer {
   renderer: THREE.WebGLRenderer;
   composer: EffectComposer;
@@ -41,8 +47,8 @@ export class StageRenderer {
   sparks = new CutSparks();
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-  root: HTMLElement;
-  resize: ResizeObserver;
+  root: HTMLElement | null;
+  resize: ResizeObserver | null;
   targets = new Map<string, THREE.Group>();
   map: Beatmap | null = null;
   skeleton: THREE.LineSegments;
@@ -73,21 +79,25 @@ export class StageRenderer {
     kind: string;
     direction: [number, number];
   }[] = [];
-  constructor(root: HTMLElement, settings: Settings) {
-    this.root = root;
+  constructor(surface: HTMLElement | OffscreenStage, settings: Settings) {
+    const offscreen = "canvas" in surface ? surface : null;
+    this.root = "canvas" in surface ? null : surface;
     this.settings = settings;
     this.renderer = new THREE.WebGLRenderer({
+      canvas: offscreen?.canvas,
       antialias: true,
       alpha: true,
       powerPreference: "high-performance",
     });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    this.renderer.setPixelRatio(
+      Math.min(offscreen?.pixelRatio ?? devicePixelRatio, 1.5),
+    );
     this.renderer.localClippingEnabled = true;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.setClearColor(ARENA.background, 0);
-    root.appendChild(this.renderer.domElement);
+    this.root?.appendChild(this.renderer.domElement);
     this.scene.fog = new THREE.FogExp2(ARENA.background, 0.024);
     this.camera.position.set(0, 2.7, 7.2);
     this.camera.lookAt(0, 2.2, -9);
@@ -358,9 +368,16 @@ export class StageRenderer {
       this.scene.add(trail);
       this.trails.push(trail);
     }
-    this.resize = new ResizeObserver(() => this.size());
-    this.resize.observe(root);
-    this.size();
+    const root = this.root;
+    this.resize = root
+      ? new ResizeObserver(() => this.size(root.clientWidth, root.clientHeight))
+      : null;
+    if (root) {
+      this.resize?.observe(root);
+      this.size(root.clientWidth, root.clientHeight);
+    } else if (offscreen) {
+      this.size(offscreen.width, offscreen.height);
+    }
     this.ghost();
     this.decorate();
   }
@@ -410,10 +427,9 @@ export class StageRenderer {
     this.ghost();
     this.decorate();
   }
-  size() {
-    const w = this.root.clientWidth,
-      h = this.root.clientHeight;
-    this.renderer.setSize(w, h);
+  size(w: number, h: number) {
+    if (w < 1 || h < 1) return;
+    this.renderer.setSize(w, h, this.root !== null);
     this.composer.setSize(w, h);
     const reflectionWidth = Math.min(768, Math.max(256, Math.round(w * 0.6)));
     const reflectionHeight = Math.min(512, Math.max(128, Math.round(h * 0.6)));
@@ -467,7 +483,11 @@ export class StageRenderer {
       new THREE.Float32BufferAttribute(coords, 3),
     );
   }
-  input(sample: InputSample, captureTime = performance.now() / 1000) {
+  input(
+    sample: InputSample,
+    captureTime = performance.now() / 1000,
+    receivedAt = performance.now(),
+  ) {
     (["left", "right"] as const).forEach((side, i) => {
       const p = sample.points[`${side}_wrist`];
       const valid = !!p && wristTracked(sample, side);
@@ -478,7 +498,7 @@ export class StageRenderer {
         this.history[i] = [];
         return;
       }
-      this.lastInput[i] = performance.now();
+      this.lastInput[i] = receivedAt;
       // Use the scoring position directly: the visible blade and hit geometry agree.
       const base = this.point(p.x, p.y),
         t = bladeTip(sample, side);
@@ -511,9 +531,9 @@ export class StageRenderer {
       );
       if (!continuous) this.history[i] = [];
       const history = this.history[i];
-      history.push({ base, tip, time: performance.now() });
+      history.push({ base, tip, time: receivedAt });
       this.history[i] = history
-        .filter((v) => performance.now() - v.time < 130)
+        .filter((v) => receivedAt - v.time < 130)
         .slice(-8);
     });
     this.lastSample = sample;
@@ -561,10 +581,16 @@ export class StageRenderer {
     this.map = map;
   }
   texture(text: string, color: string) {
-    const c = document.createElement("canvas");
+    const c = this.root
+      ? this.root.ownerDocument.createElement("canvas")
+      : new OffscreenCanvas(256, 256);
     c.width = 256;
     c.height = 256;
-    const ctx = c.getContext("2d")!;
+    const ctx = c.getContext("2d") as
+      | CanvasRenderingContext2D
+      | OffscreenCanvasRenderingContext2D
+      | null;
+    if (!ctx) throw new Error("Stage label rendering requires a 2D canvas.");
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = `bold ${text.length > 2 ? 48 : 152}px Arial`;
@@ -670,7 +696,7 @@ export class StageRenderer {
   }
   render(
     now: number,
-    engine: GameEngine | null,
+    resolved: ReadonlyMap<string, unknown> | null,
     active: boolean,
     practice = false,
   ) {
@@ -738,7 +764,7 @@ export class StageRenderer {
         if (
           dt > 3.8 ||
           dt < (e.mechanic === "sweep" ? -0.22 : -0.8) ||
-          engine?.resolved.has(e.id)
+          resolved?.has(e.id)
         ) {
           if (target) target.visible = false;
           continue;
@@ -832,7 +858,7 @@ export class StageRenderer {
     });
   }
   dispose() {
-    this.resize.disconnect();
+    this.resize?.disconnect();
     const gl = this.renderer.getContext();
     if ("fenceSync" in gl && this.pendingIdleFrame)
       gl.deleteSync(this.pendingIdleFrame);
@@ -849,6 +875,6 @@ export class StageRenderer {
     this.composer.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
-    this.renderer.domElement.remove();
+    if (this.root) this.renderer.domElement.remove();
   }
 }
