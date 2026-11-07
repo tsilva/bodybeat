@@ -441,7 +441,7 @@ i {
   color: #a9a6ed;
   font-size: 37px;
 }
-.movement h3 {
+.movement h2 {
   font-size: 12px;
   margin: 0 0 8px;
   font-weight: 500;
@@ -481,7 +481,7 @@ footer > span {
 }
 .footer-version {
   margin-left: auto;
-  color: #73657f;
+  color: #897a96;
 }
 .flow-panel {
   padding: 65px 0 60px;
@@ -1197,7 +1197,7 @@ progress::-webkit-progress-value {
   .movement p {
     font-size: 9px;
   }
-  .movement h3 {
+  .movement h2 {
     font-size: 11px;
   }
   .gesture {
@@ -1303,7 +1303,7 @@ progress::-webkit-progress-value {
   .movement-number {
     display: block;
   }
-  .movement h3 {
+  .movement h2 {
     font-size: 12px;
   }
   .movement p {
@@ -1667,7 +1667,7 @@ progress::-webkit-progress-value {
   padding: 28px 0;
   grid-template-columns: 1fr 1fr 1fr;
 }
-.movement h3 {
+.movement h2 {
   font-weight: 700;
   font-size: 13px;
 }
@@ -2011,7 +2011,7 @@ footer {
   .welcome .movement-strip {
     gap: 7px;
   }
-  .welcome .movement h3 {
+  .welcome .movement h2 {
     margin-bottom: 2px;
   }
   .welcome .movement .gesture {
@@ -2068,12 +2068,12 @@ footer {
     gap: 8px;
     line-height: 1.3;
   }
-  .welcome .movement h3,
+  .welcome .movement h2,
   .welcome .movement p {
     display: inline;
     line-height: inherit;
   }
-  .welcome .movement h3::after {
+  .welcome .movement h2::after {
     content: " ";
   }
   .welcome footer {

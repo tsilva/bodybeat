@@ -66,6 +66,7 @@ export class StageRenderer {
   frameTimes: number[] = [];
   lastFrame = 0;
   private nextFrame = 0;
+  private pendingIdleFrame: WebGLSync | null = null;
   feedback: {
     object: THREE.Group;
     start: number;
@@ -676,6 +677,18 @@ export class StageRenderer {
     const perf = performance.now();
     // Leave GPU time for pose inference on high-refresh-rate displays.
     if (perf + 0.5 < this.nextFrame) return;
+    const idle = !active && !practice && !this.map;
+    const gl = this.renderer.getContext();
+    if ("fenceSync" in gl && this.pendingIdleFrame) {
+      // Decorative frames can wait for the GPU instead of queuing work that stalls input.
+      if (
+        idle &&
+        gl.clientWaitSync(this.pendingIdleFrame, 0, 0) === gl.TIMEOUT_EXPIRED
+      )
+        return;
+      gl.deleteSync(this.pendingIdleFrame);
+      this.pendingIdleFrame = null;
+    }
     this.nextFrame += 1000 / 60;
     if (this.nextFrame < perf || this.nextFrame > perf + 1000 / 60)
       this.nextFrame = perf + 1000 / 60;
@@ -796,6 +809,10 @@ export class StageRenderer {
     // Bloom only affects the WebGL stage; React's HUD stays sharp above it.
     this.bloom.enabled = !this.settings.reducedEffects;
     this.composer.render();
+    if (idle && "fenceSync" in gl && !gl.isContextLost()) {
+      this.pendingIdleFrame = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+    }
   }
   disposeObject(root: THREE.Object3D) {
     root.traverse((o) => {
@@ -816,6 +833,9 @@ export class StageRenderer {
   }
   dispose() {
     this.resize.disconnect();
+    const gl = this.renderer.getContext();
+    if ("fenceSync" in gl && this.pendingIdleFrame)
+      gl.deleteSync(this.pendingIdleFrame);
     this.scene.remove(this.floorReflection);
     this.floorReflection.geometry.dispose();
     this.floorReflection.dispose();

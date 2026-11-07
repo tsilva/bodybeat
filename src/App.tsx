@@ -388,7 +388,7 @@ export function App({
                   <Icon name="arrow" size={28} />
                 </div>
                 <div>
-                  <h3>Catch the rhythm</h3>
+                  <h2>Catch the rhythm</h2>
                   <p>Move your colored saber through the matching arrow.</p>
                 </div>
               </div>
@@ -398,7 +398,7 @@ export function App({
                   <Icon name="pause" size={28} />
                 </div>
                 <div>
-                  <h3>Two hands. Two sabers.</h3>
+                  <h2>Two hands. Two sabers.</h2>
                   <p>Red is your left hand. Blue is your right.</p>
                 </div>
               </div>
@@ -408,7 +408,7 @@ export function App({
                   <Icon name="check" size={28} />
                 </div>
                 <div>
-                  <h3>Practice, then play.</h3>
+                  <h2>Practice, then play.</h2>
                   <p>
                     Land three cuts per hand. The song starts automatically.
                   </p>

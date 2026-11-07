@@ -715,7 +715,10 @@ export class SessionController {
       ["warmup", "playing", "countdown"].includes(this.view.state),
       practice,
     );
-    if (perf - this.lastUI >= 125) {
+    if (
+      (state !== "welcome" || this.settings.diagnostics) &&
+      perf - this.lastUI >= 125
+    ) {
       this.lastUI = perf;
       const times = this.stage.frameTimes;
       Object.assign(this.view.metrics, {
