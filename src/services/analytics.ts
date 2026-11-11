@@ -4,6 +4,7 @@ export const analyticsPreferenceKey = "bodybeat.analytics";
 
 const measurementId = import.meta.env.VITE_GA4_MEASUREMENT_ID;
 export const analyticsAvailable =
+  !import.meta.env.SSR &&
   import.meta.env.PROD &&
   location.hostname === "bodybeat.tsilva.eu" &&
   typeof measurementId === "string" &&
@@ -17,6 +18,7 @@ let enabled = false;
 let started = false;
 
 export function readAnalyticsPreference(): boolean {
+  if (import.meta.env.SSR) return true;
   try {
     return localStorage.getItem(analyticsPreferenceKey) !== "denied";
   } catch {

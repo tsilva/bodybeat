@@ -1,4 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { SessionController } from "./services/session.ts";
 import { HAND_BONES } from "./core/articulation.ts";
 import type { View } from "./services/session.ts";
@@ -101,9 +106,17 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
 }
 const defaultController = (root: HTMLElement, video: HTMLVideoElement) =>
   new SessionController(root, video);
+const subscribeToHydration = () => () => {};
+const clientHydrated = () => true;
+const serverHydrated = () => false;
 export function App({
   createController = defaultController,
 }: { createController?: typeof defaultController } = {}) {
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    clientHydrated,
+    serverHydrated,
+  );
   const stageRef = useRef<HTMLDivElement>(null),
     videoRef = useRef<HTMLVideoElement>(null);
   const [controller, setController] = useState<SessionController | null>(null),
@@ -206,6 +219,7 @@ export function App({
           className="brand"
           onClick={() => c?.home()}
           aria-label="Bodybeat home"
+          disabled={!hydrated}
         >
           <Wave />
           <span>
@@ -216,6 +230,7 @@ export function App({
         <nav>
           <button
             className="nav-link"
+            disabled={!hydrated}
             onClick={() => {
               if (active) c?.pause();
               setHelpOpen(true);
@@ -227,6 +242,7 @@ export function App({
           <button
             className="icon-button"
             aria-label="Open settings"
+            disabled={!hydrated}
             onClick={openSettings}
           >
             <Icon name="settings" />

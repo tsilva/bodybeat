@@ -49,3 +49,17 @@ aggregate conclusions and repeatable procedures.
 
 Local checks do not verify a Production deployment. Follow
 [the delivery contract](production-delivery.md) for publication verification.
+
+## Initial rendering
+
+The production build prerenders the initial application and removes its temporary
+server bundle. Production still serves static files. Browser error reporting
+starts before hydration; controller setup remains in the existing client effect.
+The server render does not read browser analytics preferences or initialize
+analytics. Stored choices are applied by the existing client code.
+
+Verify that the built HTML contains the welcome heading with controls disabled
+until JavaScript is ready. Check hydration without console errors, Settings and
+How to play, keyboard dismissal, and camera-free stage preview with pause, resume
+and end-session. Startup tests cover reporting order and analytics opt-out for
+both prerendered and client-only entry paths.
