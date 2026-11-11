@@ -5,6 +5,14 @@ This is the maintained source for ordered Vercel Production delivery in
 18 Vercel delivery repositories on 20 October 2026. Source changes and fresh
 repository setup are checked by the `Production delivery template` workflow.
 
+Automatic delivery accepts only successful main-push CI from this repository,
+for the same SHA as the delivery run and the current head of `main`. The CI
+workflow path, immutable repository IDs, run ID and rerun attempt are checked
+again against GitHub before secret access. Failed, cancelled, forked, stale or
+superseded runs cannot deploy. Manual and secret-change relay dispatches remain
+available, but fail immediately if the latest exact-commit CI is not already
+successful. CI artifacts and caches are not imported into the trusted sync job.
+
 ## Install in a new Vercel repository
 
 Use the maintained [new-repository setup command](https://github.com/tsilva/private-skills/blob/main/docs/new-repository-setup.md)
@@ -52,8 +60,9 @@ is replaced only in Production because Vercel cannot convert it to Config in
 place. Preview and Development variables are preserved. Provider response
 bodies and secret values are suppressed from logs.
 
-The copied workflow expects an existing `ci.yml` workflow and waits for its
-successful push run for the exact main commit. Before enabling delivery,
+The copied workflow expects an existing `ci.yml` workflow named `CI`. Its
+completed main-push event starts delivery only after success for the exact
+current main commit; no runner waits for CI. Before enabling delivery,
 configure the repository's GitHub Production environment and project-scoped
 `VERCEL_TOKEN`, authorize its exact repository/main/workflow claims in the
 Infisical OIDC reader, and assign only the required source access. Keep the
