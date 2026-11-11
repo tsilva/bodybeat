@@ -1,5 +1,10 @@
 # Production delivery template
 
+Production builds remove Sentry SDK internal debug statements through Vite's
+build-time definition. Browser error capture still starts before React renders,
+and the existing privacy allowlist is unchanged. Remove the production debug
+definition when rebuilding to investigate SDK internals.
+
 This is the maintained source for ordered Vercel Production delivery in
 `tsilva/private-skills`. It includes the separation-policy fix verified in all
 18 Vercel delivery repositories on 20 October 2026. Source changes and fresh
@@ -18,13 +23,13 @@ successful. CI artifacts and caches are not imported into the trusted sync job.
 Use the maintained [new-repository setup command](https://github.com/tsilva/private-skills/blob/main/docs/new-repository-setup.md)
 to install these files with a reviewed metadata manifest and provenance hashes:
 
-| Source file | Repository destination |
-| --- | --- |
-| `production_delivery.py` | `.github/scripts/production_delivery.py` |
-| `test_production_delivery.py` | `.github/scripts/test_production_delivery.py` |
-| `production-delivery.json.example` | `.github/scripts/production-delivery.json` |
-| `production-delivery.yml` | `.github/workflows/production-delivery.yml` |
-| `README.md` | `docs/production-delivery.md` |
+| Source file                        | Repository destination                        |
+| ---------------------------------- | --------------------------------------------- |
+| `production_delivery.py`           | `.github/scripts/production_delivery.py`      |
+| `test_production_delivery.py`      | `.github/scripts/test_production_delivery.py` |
+| `production-delivery.json.example` | `.github/scripts/production-delivery.json`    |
+| `production-delivery.yml`          | `.github/workflows/production-delivery.yml`   |
+| `README.md`                        | `docs/production-delivery.md`                 |
 
 Replace every manifest placeholder with verified repository, Infisical vault,
 OIDC reader, Vercel team and project identifiers. Customize `secretNames` to the
