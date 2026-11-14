@@ -38,30 +38,28 @@ export function createBlock(e: GameEvent): THREE.Group {
   const shell = new THREE.Mesh(
     new RoundedBoxGeometry(size, size, size, 4, size * 0.08),
     new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(color).multiplyScalar(0.24),
+      color: new THREE.Color(color).multiplyScalar(0.8),
       emissive: color,
-      emissiveIntensity: 0.018,
-      roughness: 0.32,
+      emissiveIntensity: 0.12,
+      roughness: 0.25,
       roughnessMap: surfaceRoughness(),
-      metalness: 0.22,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.18,
+      metalness: 0.12,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.12,
       envMapIntensity: 0.75,
     }),
   );
   shell.geometry.computeBoundingBox();
   group.add(shell);
   const arrow = new THREE.Shape();
-  arrow.moveTo(-0.25 * size, -0.055 * size);
-  arrow.lineTo(0, 0.085 * size);
-  arrow.lineTo(0.25 * size, -0.055 * size);
-  arrow.lineTo(0.25 * size, -0.12 * size);
-  arrow.lineTo(-0.25 * size, -0.12 * size);
+  arrow.moveTo(-0.24 * size, -0.19 * size);
+  arrow.lineTo(0, 0.24 * size);
+  arrow.lineTo(0.24 * size, -0.19 * size);
   arrow.closePath();
   const mark = new THREE.Mesh(
     new THREE.ShapeGeometry(arrow),
     new THREE.MeshBasicMaterial({
-      color: new THREE.Color(1.8, 1.8, 1.8),
+      color: new THREE.Color(1.2, 1.2, 1.2),
       toneMapped: false,
     }),
   );
@@ -79,7 +77,7 @@ export function createBlock(e: GameEvent): THREE.Group {
         new THREE.MeshBasicMaterial({
           color: new THREE.Color(color)
             .lerp(new THREE.Color(0xffffff), 0.12)
-            .multiplyScalar(5),
+            .multiplyScalar(1.5),
           toneMapped: false,
         }),
       );

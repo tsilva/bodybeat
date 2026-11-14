@@ -289,6 +289,7 @@ test("old inference packets cannot keep tracking alive while scoring rejects the
       tensors: 180,
     });
     assert.equal(f.c.sample!.valid, false);
+    assert.deepEqual(f.c.sample!.points, {});
     assert.equal(f.c.view.visible, false);
     assert.equal(f.c.guard.lastGood, before);
   } finally {

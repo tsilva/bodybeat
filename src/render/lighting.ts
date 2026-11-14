@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 // Shared by the welcome scene, preview, practice, and scored gameplay.
 export const ARENA = {
-  background: 0x030610,
+  background: 0x000103,
   left: 0xf51d43,
   right: 0x1678ff,
   ambient: 0xa8c2ff,

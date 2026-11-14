@@ -305,6 +305,8 @@ export class SessionController {
     if (!fresh) {
       this.sample.valid = false;
       this.sample.validArms = { left: false, right: false };
+      // Late model packets must not revive the decorative body either.
+      this.sample.points = {};
     }
     this.guard.update(
       fresh &&

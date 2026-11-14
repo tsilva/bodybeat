@@ -17,6 +17,29 @@ The fixed banner labels the run as synthetic. Its localhost storage is separate 
 
 These tests do not establish camera accuracy, actual standing-distance comfort, sensor timestamps, or perceptual timing. Validate those with a person and the real camera. The real-model GPU self-test separately checks inference during stage/music playback.
 
+## Wireframe body QA
+
+**Fixture: Wireframe body** supplies a labelled synthetic upper-body pose with
+asymmetric arms. Inspect the translucent lavender torso/head, red left arm, blue
+right arm, joint rings and continuous forearm-to-hilt connection. Use
+**Articulated hands** to verify that each forearm joins its measured glove wrist
+through palm rotation. The body must not move the scoring blades or delay them.
+**Wireframe auto slicing** adds body landmarks to the existing practice/song
+sequence for moving-stage inspection.
+
+Use **Body left hand lost**, **Body right hand lost**, **Body left elbow lost**
+and **Body hips lost** to verify independent fading. Missing elbows must hide
+that arm without hiding its usable wrist-driven saber; missing hips must hide
+the torso while arms remain. Fresh input replaces the fading shape immediately.
+**Stall frames** must fade all body contours completely by 250 ms and clear both
+sabers. **Neutral** supplies wrists only and must show usable sabers with no
+fabricated body or gloves. Repeat with Reduced motion and Reduced effects:
+loss hides immediately with reduced motion; the wireframe remains readable
+without bloom or reflections with reduced effects.
+
+Use **Hide fixture controls** for an unobstructed stage capture and **Show fixture controls** to change inputs. The fixed synthetic-input badge must remain visible in screenshots. These
+checks validate rendering and missing-data behavior, not real-camera accuracy.
+
 ## Real-camera tracking recording
 
 For repeatable capture/replay investigations and responsiveness checks, use the project [bodybeat_tracking-qa skill](../.agents/skills/bodybeat_tracking-qa/SKILL.md), invoked as `$bodybeat_tracking-qa`. It includes a read-only privacy preflight:

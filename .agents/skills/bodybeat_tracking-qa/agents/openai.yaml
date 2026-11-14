@@ -1,4 +1,4 @@
 interface:
-  display_name: "Tracking QA"
+  display_name: "bodybeat: Tracking QA"
   short_description: "Replay local captures and check hand responsiveness"
   default_prompt: "Use $bodybeat_tracking-qa to investigate tracking gaps and verify responsive hand and saber motion with local recordings."

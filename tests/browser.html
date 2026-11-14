@@ -52,6 +52,41 @@
       </details>
     </div>
     <div id="root"></div>
+    <button
+      id="fixture-toggle"
+      style="
+        position: fixed;
+        bottom: 8px;
+        left: 8px;
+        z-index: 102;
+        padding: 5px 10px;
+        background: #21152d;
+        color: #dfccec;
+        border: 1px solid #ae8ec166;
+        font: 10px sans-serif;
+      "
+    >
+      Hide fixture controls
+    </button>
+    <div
+      style="
+        position: fixed;
+        bottom: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 101;
+        pointer-events: none;
+        padding: 5px 10px;
+        border: 1px solid #ae8ec166;
+        border-radius: 4px;
+        background: #21152dea;
+        color: #dfccec;
+        font: 10px sans-serif;
+        letter-spacing: 1px;
+      "
+    >
+      SYNTHETIC INPUT · NO CAMERA
+    </div>
     <script type="module" src="/tests/browser.tsx"></script>
   </body>
 </html>

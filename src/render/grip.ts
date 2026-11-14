@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { Arm, HandPose } from "../core/types.ts";
 import { HAND_BONES, finiteHand, handShape } from "../core/articulation.ts";
 import { HandSmoother } from "../core/hand-smoothing.ts";
@@ -26,11 +25,14 @@ export class SaberHand extends THREE.Group {
     this.name = `${arm}-saber-hand`;
     this.position.y = -0.125;
     this.visible = false;
-    const glove = new THREE.MeshStandardMaterial({
-      color: 0xc9d8e8,
-      roughness: 0.62,
-      metalness: 0.08,
-      envMapIntensity: 0.65,
+    const glove = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(saberColor(arm)).multiplyScalar(1.8),
+      wireframe: true,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      depthTest: false,
+      toneMapped: false,
     });
     this.joints = new THREE.InstancedMesh(
       new THREE.SphereGeometry(1, 8, 6),
@@ -62,38 +64,44 @@ export class SaberHand extends THREE.Group {
     geometry.setIndex(indices);
     this.palm = new THREE.Mesh(
       geometry,
-      new THREE.MeshStandardMaterial({
-        color: 0x93a7bd,
-        roughness: 0.58,
-        metalness: 0.15,
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(saberColor(arm)).multiplyScalar(1.8),
+        wireframe: true,
+        transparent: true,
+        opacity: 0.5,
+        depthWrite: false,
+        depthTest: false,
+        toneMapped: false,
         side: THREE.DoubleSide,
       }),
     );
     this.palm.frustumCulled = false;
-    const wrist = new THREE.Mesh(
-      new RoundedBoxGeometry(0.13, 0.055, 0.085, 2, 0.012),
-      new THREE.MeshStandardMaterial({
-        color: 0x32465d,
-        roughness: 0.42,
-        metalness: 0.55,
-      }),
+    const cuffShape = new THREE.BoxGeometry(0.13, 0.055, 0.085);
+    this.cuff.add(
+      new THREE.LineSegments(
+        new THREE.EdgesGeometry(cuffShape),
+        new THREE.LineBasicMaterial({
+          color: new THREE.Color(saberColor(arm)).multiplyScalar(2),
+          transparent: true,
+          opacity: 0.65,
+          depthWrite: false,
+          depthTest: false,
+          toneMapped: false,
+        }),
+      ),
     );
-    const accent = new THREE.Mesh(
-      new RoundedBoxGeometry(0.135, 0.014, 0.09, 2, 0.005),
-      new THREE.MeshStandardMaterial({
-        color: saberColor(arm),
-        emissive: saberColor(arm),
-        emissiveIntensity: 0.45,
-        roughness: 0.45,
-      }),
-    );
-    this.cuff.add(wrist, accent);
+    cuffShape.dispose();
     this.add(this.bones, this.joints, this.palm, this.cuff);
     this.traverse((part) => (part.renderOrder = 10));
   }
   resetPose() {
     this.visible = false;
     this.smoothing.reset();
+  }
+  /** The measured glove wrist, including its hilt transform, for the forearm seam. */
+  wristPosition(target: THREE.Vector3) {
+    this.updateWorldMatrix(true, false);
+    return target.copy(this.points[0]).applyMatrix4(this.matrixWorld);
   }
   updatePose(
     pose: HandPose | undefined,

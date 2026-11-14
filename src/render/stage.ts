@@ -22,6 +22,7 @@ import { ARENA, arenaLighting, neonGlow } from "./lighting.ts";
 import { CutSparks } from "./sparks.ts";
 import { createFloorReflection } from "./floor.ts";
 import { SaberHand } from "./grip.ts";
+import { WireframeBody } from "./body.ts";
 import {
   createBlock,
   splitBlock,
@@ -51,10 +52,9 @@ export class StageRenderer {
   resize: ResizeObserver | null;
   targets = new Map<string, THREE.Group>();
   map: Beatmap | null = null;
-  skeleton: THREE.LineSegments;
+  body = new WireframeBody();
   sabers: THREE.Group[] = [];
   hands: SaberHand[] = [];
-  reflectedSabers: THREE.Group[] = [];
   lastInput = [0, 0];
   trails: THREE.Mesh[] = [];
   glows: THREE.Mesh[] = [];
@@ -96,11 +96,11 @@ export class StageRenderer {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
-    this.renderer.setClearColor(ARENA.background, 0);
+    this.renderer.setClearColor(ARENA.background, 1);
     this.root?.appendChild(this.renderer.domElement);
     this.scene.fog = new THREE.FogExp2(ARENA.background, 0.024);
-    this.camera.position.set(0, 2.7, 7.2);
-    this.camera.lookAt(0, 2.2, -9);
+    this.camera.position.set(0, 3.5, 7.2);
+    this.camera.lookAt(0, 0.5, -9);
     const room = new RoomEnvironment();
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.environment = pmrem.fromScene(room, 0.04);
@@ -140,10 +140,10 @@ export class StageRenderer {
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(10, 52),
       new THREE.MeshStandardMaterial({
-        color: 0x020307,
-        roughness: 0.6,
-        metalness: 0.15,
-        envMapIntensity: 0.002,
+        color: 0x010205,
+        roughness: 0.5,
+        metalness: 0.3,
+        envMapIntensity: 0.08,
       }),
     );
     floor.rotation.x = -Math.PI / 2;
@@ -151,6 +151,9 @@ export class StageRenderer {
     this.scene.add(floor);
     this.scene.add(this.floorReflection, this.sparks.object);
     const grid = new THREE.GridHelper(50, 20, 0x173154, 0x0c1525);
+    const gridMaterial = grid.material as THREE.LineBasicMaterial;
+    gridMaterial.transparent = true;
+    gridMaterial.opacity = 0.16;
     grid.position.set(0, -0.59, -19);
     grid.scale.x = 0.2;
     this.scene.add(grid);
@@ -160,21 +163,18 @@ export class StageRenderer {
       to: THREE.Vector3,
       color: number,
       intensity = 1,
+      thickness = 0.028,
     ) => {
       const direction = to.clone().sub(from);
+      const length = direction.length();
       const group = new THREE.Group();
       for (const [radius, opacity] of [
-        [0.018, intensity],
-        [0.065, intensity * 0.12],
+        [thickness, intensity],
+        [thickness * 3.4, intensity * 0.1],
       ]) {
-        const glow = radius > 0.02;
+        const glow = radius > thickness;
         const mesh = new THREE.Mesh(
-          new THREE.CylinderGeometry(
-            radius,
-            radius,
-            direction.length(),
-            glow ? 12 : 4,
-          ),
+          new THREE.CylinderGeometry(radius, radius, length, glow ? 12 : 4),
           glow
             ? neonGlow(color, opacity)
             : new THREE.MeshBasicMaterial({
@@ -195,6 +195,19 @@ export class StageRenderer {
         new THREE.Vector3(0, 1, 0),
         direction.normalize(),
       );
+      // Broad dark facets frame the light strips, like the reference tunnel.
+      if (thickness > 0.04) {
+        const surround = new THREE.Mesh(
+          new THREE.BoxGeometry(thickness * 5, length, thickness * 4),
+          new THREE.MeshStandardMaterial({
+            color: 0x070d1d,
+            roughness: 0.4,
+            metalness: 0.35,
+          }),
+        );
+        surround.position.z = -thickness * 3;
+        group.add(surround);
+      }
       this.scene.add(group);
     };
     for (const side of [-1, 1]) {
@@ -214,16 +227,15 @@ export class StageRenderer {
         const z = -5 - i * 6;
         const foot = new THREE.Vector3(side * 5.1, -0.55, z);
         const shoulder = new THREE.Vector3(side * 6.4, 5.8, z);
-        const crown = new THREE.Vector3(0, 8.4, z);
-        rail(foot, shoulder, color, 0.8 - i * 0.08);
-        rail(shoulder, crown, color, 0.65 - i * 0.07);
-      }
-      for (let i = 0; i < 3; i++) {
+        const crown = new THREE.Vector3(side * 2.2, 7.8, z);
+        rail(foot, shoulder, color, 0.95 - i * 0.08, 0.055);
+        rail(shoulder, crown, color, 0.85 - i * 0.07, 0.055);
         rail(
-          new THREE.Vector3(side * (5.2 + i * 0.5), -0.4, -3 - i * 9),
-          new THREE.Vector3(side * (3.7 + i * 0.4), 7, -13 - i * 9),
-          i % 2 ? 0x8e49ff : color,
-          0.55,
+          crown,
+          new THREE.Vector3(0, 7.8, z),
+          color,
+          0.85 - i * 0.07,
+          0.055,
         );
       }
     }
@@ -232,7 +244,7 @@ export class StageRenderer {
       new THREE.MeshBasicMaterial({
         color: 0x7d68ff,
         transparent: true,
-        opacity: 0.6,
+        opacity: 0.16,
       }),
     );
     this.ring.position.set(0, 3, -32);
@@ -275,16 +287,7 @@ export class StageRenderer {
         }),
       ),
     );
-    this.skeleton = new THREE.LineSegments(
-      new THREE.BufferGeometry(),
-      new THREE.LineBasicMaterial({
-        color: 0xc8b7dc,
-        transparent: true,
-        opacity: 0.22,
-      }),
-    );
-    this.scene.add(this.skeleton);
-    this.skeleton.visible = false;
+    this.scene.add(this.body);
     for (let i = 0; i < 2; i++) {
       const saber = new THREE.Group(),
         color = i ? RIGHT_COLOR : LEFT_COLOR;
@@ -333,18 +336,14 @@ export class StageRenderer {
         new THREE.MeshBasicMaterial({ color }),
       );
       saber.add(glow, sheath, core, hilt, guard, spill);
-      saber.children.forEach((part) => (part.renderOrder = 10));
+      saber.children.forEach((part) => {
+        part.renderOrder = 10;
+        part.layers.enable(1);
+      });
       saber.visible = false;
       this.scene.add(saber);
       this.sabers.push(saber);
-      // The interaction plane is below the visible mirror rays at this FOV.
-      // Reflection-only copies extend its blade image into the visible runway.
-      const reflected = saber.clone();
-      reflected.traverse((part) => part.layers.set(1));
-      this.scene.add(reflected);
-      this.reflectedSabers.push(reflected);
-      // Added after the reflection clone: hands belong to the real hilt only,
-      // never to the stretched blade copies used for floor glow.
+      // Only the real blades reflect; the avatar stays translucent above them.
       const hand = new SaberHand(i ? "right" : "left");
       saber.add(hand);
       this.hands.push(hand);
@@ -378,7 +377,6 @@ export class StageRenderer {
     } else if (offscreen) {
       this.size(offscreen.width, offscreen.height);
     }
-    this.ghost();
     this.decorate();
   }
   decorate() {
@@ -416,6 +414,7 @@ export class StageRenderer {
     this.feedback = [];
     this.sabers.forEach((w) => (w.visible = false));
     this.hands.forEach((hand) => hand.resetPose());
+    this.body.reset();
     this.lastInput = [0, 0];
     this.lastSample = null;
     this.lastHandTime = null;
@@ -424,7 +423,6 @@ export class StageRenderer {
       t.geometry.dispose();
       t.geometry = new THREE.BufferGeometry();
     });
-    this.ghost();
     this.decorate();
   }
   size(w: number, h: number) {
@@ -441,53 +439,25 @@ export class StageRenderer {
       1 / reflectionHeight,
     );
     this.camera.aspect = w / h;
+    // Preserve horizontal reach on portrait screens instead of cropping sabers.
+    this.camera.fov = THREE.MathUtils.radToDeg(
+      2 *
+        Math.atan(
+          Math.tan(THREE.MathUtils.degToRad(45) / 2) *
+            Math.max(1, 1.2 / this.camera.aspect),
+        ),
+    );
     this.camera.updateProjectionMatrix();
   }
   point(x: number, y: number, z = 1.3) {
     return new THREE.Vector3(x * PLAY_SCALE, y * PLAY_SCALE + 1.7, z);
-  }
-  ghost() {
-    const p = {
-      left_shoulder: { x: -0.22, y: 0.25 },
-      right_shoulder: { x: 0.22, y: 0.25 },
-      left_elbow: { x: -0.42, y: 0 },
-      right_elbow: { x: 0.42, y: 0 },
-      left_wrist: { x: -0.65, y: 0.18 },
-      right_wrist: { x: 0.65, y: 0.18 },
-      left_hip: { x: -0.16, y: -0.4 },
-      right_hip: { x: 0.16, y: -0.4 },
-    };
-    this.drawSkeleton(p);
-  }
-  drawSkeleton(points: Record<string, { x: number; y: number }>) {
-    const edges = [
-      ["left_wrist", "left_elbow"],
-      ["left_elbow", "left_shoulder"],
-      ["left_shoulder", "right_shoulder"],
-      ["right_shoulder", "right_elbow"],
-      ["right_elbow", "right_wrist"],
-      ["left_shoulder", "left_hip"],
-      ["right_shoulder", "right_hip"],
-      ["left_hip", "right_hip"],
-    ];
-    const coords: number[] = [];
-    for (const [a, b] of edges)
-      if (points[a] && points[b])
-        coords.push(
-          ...this.point(points[a].x, points[a].y).toArray(),
-          ...this.point(points[b].x, points[b].y).toArray(),
-        );
-    this.skeleton.geometry.dispose();
-    this.skeleton.geometry = new THREE.BufferGeometry().setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute(coords, 3),
-    );
   }
   input(
     sample: InputSample,
     captureTime = performance.now() / 1000,
     receivedAt = performance.now(),
   ) {
+    const grips: Partial<Record<"left" | "right", THREE.Vector3>> = {};
     (["left", "right"] as const).forEach((side, i) => {
       const p = sample.points[`${side}_wrist`];
       const valid = !!p && wristTracked(sample, side);
@@ -529,6 +499,13 @@ export class StageRenderer {
         this.sabers[i].quaternion,
         captureTime,
       );
+      // Match the actual glove wrist when articulated; wrist-only fallback
+      // joins the hilt centre without inventing finger poses.
+      grips[side] = this.hands[i].visible
+        ? this.hands[i].wristPosition(new THREE.Vector3())
+        : new THREE.Vector3(0, -0.125, 0)
+            .applyQuaternion(this.sabers[i].quaternion)
+            .add(base);
       if (!continuous) this.history[i] = [];
       const history = this.history[i];
       history.push({ base, tip, time: receivedAt });
@@ -536,6 +513,7 @@ export class StageRenderer {
         .filter((v) => receivedAt - v.time < 130)
         .slice(-8);
     });
+    this.body.input(sample, grips, receivedAt);
     this.lastSample = sample;
     this.lastHandTime = captureTime;
   }
@@ -728,6 +706,7 @@ export class StageRenderer {
       if (this.frameTimes.length > 240) this.frameTimes.shift();
     }
     this.lastFrame = perf;
+    this.body.update(perf, this.settings.reducedMotion);
     this.drawTrails(perf);
     this.sabers.forEach((s, i) => {
       if (perf - this.lastInput[i] > 250) {
@@ -736,13 +715,6 @@ export class StageRenderer {
         this.trails[i].visible = false;
         this.history[i] = [];
       }
-      const reflected = this.reflectedSabers[i];
-      reflected.visible = s.visible;
-      reflected.position.copy(s.position);
-      reflected.position.z -= 14;
-      reflected.quaternion.copy(s.quaternion);
-      reflected.scale.copy(s.scale);
-      reflected.scale.y *= 1.5;
     });
     const lighting = arenaLighting(
       now,
@@ -865,8 +837,6 @@ export class StageRenderer {
     this.scene.remove(this.floorReflection);
     this.floorReflection.geometry.dispose();
     this.floorReflection.dispose();
-    // Reflection-only blades share the real blade's geometry and materials.
-    this.reflectedSabers.forEach((saber) => this.scene.remove(saber));
     this.disposeObject(this.scene);
     this.scene.environment = null;
     this.environment.dispose();

@@ -53,8 +53,23 @@ class SyntheticCamera implements CameraPort {
       left_hip: { x: 0.56, y: 0.63 },
       right_hip: { x: 0.44, y: 0.63 },
     };
+    if (this.mode.startsWith("body")) {
+      Object.assign(raw, {
+        nose: { x: 0.5, y: 0.4 },
+        left_shoulder: { x: 0.61, y: 0.59 },
+        right_shoulder: { x: 0.39, y: 0.59 },
+        left_elbow: { x: 0.74, y: 0.58 },
+        right_elbow: { x: 0.28, y: 0.75 },
+        left_wrist: { x: 0.84, y: 0.48 },
+        right_wrist: { x: 0.18, y: 0.65 },
+        left_hip: { x: 0.58, y: 0.91 },
+        right_hip: { x: 0.42, y: 0.91 },
+      });
+    }
     if (
-      ["auto", "auto-arms", "left-lost", "right-lost"].includes(this.mode) &&
+      ["auto", "auto-arms", "left-lost", "right-lost", "body-auto"].includes(
+        this.mode,
+      ) &&
       c?.engine
     ) {
       const now =
@@ -101,7 +116,7 @@ class SyntheticCamera implements CameraPort {
       }
       for (const [name, p] of Object.entries(points))
         raw[name] = { x: 0.5 - p.x * 0.45, y: 0.55 - p.y * 0.45 };
-      if (this.mode === "auto-arms")
+      if (this.mode === "auto-arms" || this.mode === "body-auto")
         for (const arm of ["left", "right"] as const) {
           const wrist = points[`${arm}_wrist`];
           const angle =
@@ -119,7 +134,11 @@ class SyntheticCamera implements CameraPort {
       score:
         this.mode === "lost" ||
         (this.mode === "left-lost" && name === "left_wrist") ||
-        (this.mode === "right-lost" && name === "right_wrist")
+        (this.mode === "right-lost" && name === "right_wrist") ||
+        (this.mode === "body-left-lost" && name === "left_wrist") ||
+        (this.mode === "body-right-lost" && name === "right_wrist") ||
+        (this.mode === "body-elbow-lost" && name === "left_elbow") ||
+        (this.mode === "body-hips-lost" && name.endsWith("hip"))
           ? 0
           : 1,
     }));
@@ -148,9 +167,13 @@ class SyntheticCamera implements CameraPort {
       return;
     }
     this.onPose?.({
-      landmarks: ["auto", "auto-arms", "left-lost", "right-lost"].includes(
-        this.mode,
-      )
+      landmarks: [
+        "neutral",
+        "auto",
+        "auto-arms",
+        "left-lost",
+        "right-lost",
+      ].includes(this.mode)
         ? landmarks.filter(
             (p) =>
               p.name.endsWith("wrist") ||
@@ -164,10 +187,24 @@ class SyntheticCamera implements CameraPort {
   }
 }
 const camera = new SyntheticCamera();
+document.getElementById("fixture-toggle")!.onclick = () => {
+  const controls = document.getElementById("fixture-controls")!;
+  controls.hidden = !controls.hidden;
+  document.getElementById("fixture-toggle")!.textContent = controls.hidden
+    ? "Show fixture controls"
+    : "Hide fixture controls";
+  window.scrollTo(0, 0);
+};
 const actions = document.getElementById("fixture-actions")!;
 for (const [label, mode] of [
   ["Neutral", "neutral"],
   ["Articulated hands", "articulated"],
+  ["Wireframe body", "body"],
+  ["Wireframe auto slicing", "body-auto"],
+  ["Body left hand lost", "body-left-lost"],
+  ["Body right hand lost", "body-right-lost"],
+  ["Body left elbow lost", "body-elbow-lost"],
+  ["Body hips lost", "body-hips-lost"],
   ["Auto slicing", "auto"],
   ["Auto slicing + arm angles", "auto-arms"],
   ["Left hand lost", "left-lost"],

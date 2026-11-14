@@ -26,6 +26,9 @@ Diagnostic-page TypeScript checks are documented in that guide.
   device/GPU error states. Tracking uncertainty must not fabricate cuts or misses.
 - Check FINGERS TRACKED, POSITION ONLY and OUT OF VIEW independently for each
   hand. Missing poses must not retain an old glove or saber.
+- Inspect the wireframe-body fixture, each independent arm/hip loss, stalled
+  packets and reacquisition. Missing contours must fade completely by 250 ms;
+  wrist-only input must not fabricate a body. Repeat with reduced motion/effects.
 - Check the homepage, both main actions and footer at short desktop and narrow
   portrait sizes; allow ordinary page scrolling without hiding controls.
 - Inspect console errors, keyboard access, visible focus and labelled fixture

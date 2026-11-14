@@ -5,6 +5,7 @@ import { HandSmoother } from "./hand-smoothing.ts";
 import { handShape } from "./articulation.ts";
 import { syntheticHand } from "../../tests/hand-pose.ts";
 import { SaberHand } from "../render/grip.ts";
+import { WireframeBody } from "../render/body.ts";
 import { StageRenderer } from "../render/stage.ts";
 import type { HandJoint, InputSample } from "./types.ts";
 const base = () => handShape(syntheticHand("left", 0))!;
@@ -106,6 +107,7 @@ test("gaps, invalid poses, time rewind and depth-source changes seed a fresh pos
 
 test("visual hand filtering never delays wrist or scoring blade transforms during a swing", () => {
   const stage = {
+    body: new WireframeBody(),
     sabers: [new THREE.Group(), new THREE.Group()],
     hands: [new SaberHand("left"), new SaberHand("right")],
     trails: [new THREE.Mesh(), new THREE.Mesh()],

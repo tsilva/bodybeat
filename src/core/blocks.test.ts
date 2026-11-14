@@ -25,7 +25,7 @@ test("solid cube extents, direction wedge and rotated hit face share the same sc
     assert.ok(Math.abs(dimension - size) < 1e-6);
   assert.equal(
     shell.material.color.getHex(),
-    new THREE.Color(LEFT_COLOR).multiplyScalar(0.24).getHex(),
+    new THREE.Color(LEFT_COLOR).multiplyScalar(0.8).getHex(),
   );
   assert.equal(block.rotation.z, blockAngle(note));
   assert.ok(block.children[1].position.z > size / 2);

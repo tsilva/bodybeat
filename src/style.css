@@ -732,8 +732,46 @@ footer > span {
   border-radius: 7px;
 }
 .in-game main {
-  height: calc(100vh - 106px);
+  height: 100svh;
   min-height: 620px;
+  padding: 0 3%;
+}
+.in-game .header {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 90px;
+  margin: 0 3%;
+  border: 0;
+  pointer-events: none;
+}
+.in-game .brand,
+.in-game .header nav {
+  pointer-events: auto;
+}
+.in-game .header-tag,
+.in-game .header .nav-link,
+.in-game .header .nav-divider {
+  display: none;
+}
+.in-game .header nav {
+  margin-right: 60px;
+}
+.in-game .game-top > div:first-child {
+  position: absolute;
+  top: 100px;
+  left: 0;
+  width: auto;
+}
+.in-game .combo {
+  margin: 0 auto;
+}
+.in-game .game-actions {
+  position: absolute;
+  right: 0;
+  width: auto;
+}
+.in-game .game-actions > .micro {
+  display: none;
 }
 .in-game .stage-shell {
   width: 100%;
@@ -791,9 +829,9 @@ footer > span {
 }
 .game-legend {
   position: absolute;
-  bottom: 160px;
-  left: 15%;
-  right: 15%;
+  bottom: 56px;
+  left: 3%;
+  right: 3%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -811,9 +849,9 @@ footer > span {
   align-items: center;
   gap: 4px;
   padding: 8px 12px;
-  border: 1px solid #7a9ec633;
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: #07101ee0;
+  background: #03061080;
 }
 .hand-tracking > span {
   display: flex;
@@ -843,8 +881,8 @@ footer > span {
 }
 .song-progress {
   position: absolute;
-  left: 5%;
-  right: 5%;
+  left: 27%;
+  right: 27%;
   bottom: 37px;
 }
 .song-progress > div {
@@ -1501,7 +1539,7 @@ progress::-webkit-progress-value {
 .in-game .camera-preview {
   width: 155px;
   right: 3%;
-  bottom: 32px;
+  bottom: 125px;
   top: auto;
   z-index: 6;
 }
@@ -1723,7 +1761,7 @@ progress::-webkit-progress-value {
   padding-top: 30px;
 }
 .in-game main {
-  height: calc(100vh - 88px);
+  height: 100svh;
 }
 .combo > span:first-child {
   color: white;
@@ -1850,7 +1888,7 @@ footer {
     min-height: 0;
   }
   .in-game main {
-    height: calc(100vh - 76px);
+    height: 100svh;
   }
   .in-game .stage-shell {
     top: 0;
@@ -1858,6 +1896,36 @@ footer {
     width: 100%;
     height: 100%;
     opacity: 1;
+  }
+  .in-game .brand {
+    font-size: 18px;
+  }
+  .in-game .brand svg {
+    display: none;
+  }
+  .in-game .camera-preview {
+    width: 100px;
+    bottom: 20px;
+  }
+  .warmup-coach {
+    top: 105px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    padding: 12px 14px;
+  }
+  .warmup-coach h2 {
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+  .warmup-coach p {
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 4px 0;
+  }
+  .song-progress {
+    left: 4%;
+    right: 32%;
   }
 }
 

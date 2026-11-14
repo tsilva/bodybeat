@@ -42,7 +42,7 @@ export function createFloorReflection() {
           reflected += texture2D(tDiffuse, uv - vec2(0.0, blur.y)).rgb * 0.15;
           vec3 view = normalize(cameraPosition - floorPosition);
           float fresnel = 0.28 + 0.55 * pow(1.0 - abs(view.y), 2.0);
-          gl_FragColor = vec4(reflected * color * fresnel, 1.0);
+          gl_FragColor = vec4(reflected * color * fresnel * 0.4, 1.0);
           #include <colorspace_fragment>
         }
       `,
