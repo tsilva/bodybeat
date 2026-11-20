@@ -20,7 +20,7 @@ Palette: dark purple `#100d1d`, lime `#c8ff7a`, lilac `#d5a0ee`, and warm white.
 - `web-seo/`: Apple touch icon, 192/512 px web icons, and a 1200 × 630 social image.
 - Repository-root `logo.png`: primary badge cropped with a 24 px transparent margin, displayed in the README.
 
-`index.html` references the favicon, touch icon, web manifest, and Open Graph/Twitter images. Social URLs use the public `https://bodybeat.vercel.app` hostname. The manifest uses the app's purple theme and background; icons declare `purpose: any` because their transparent rounded corners are not maskable artwork. A web manifest does not provide offline support.
+`index.html` references the favicon, touch icon, web manifest, and Open Graph/Twitter images. Social URLs use the public `https://bodybeat.tsilva.eu` hostname. The manifest uses the app's purple theme and background; icons declare `purpose: any` because their transparent rounded corners are not maskable artwork. A web manifest does not provide offline support.
 
 The sources retain alpha. The social export is composited over the app background so social platforms display a consistent result. The logo and icon were checked on white, off-white, app purple, GitHub dark, and checkerboard backgrounds, including thumbnail and favicon sizes.
 
