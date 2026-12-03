@@ -17,8 +17,8 @@ and is scoped to the steps that call Vercel.
 Vite removes the Sentry SDK's internal debug statements from Production builds.
 Browser error capture still starts before React renders.
 
-The pinned shared prebuilt workflow builds the exact CI commit on a GitHub
-Actions runner. It uploads the build output as a staged Production deployment
+The shared `production-vercel-prebuilt.yml@main` entry point calls the reviewed,
+pinned workflow to build the exact CI commit on a GitHub Actions runner. It uploads the build output as a staged Production deployment
 with no domains assigned. Before promotion, it verifies the staged deployment
 is READY and prebuilt and that Vercel metadata matches the commit and Actions
 run. It rechecks the current main commit before promoting and then verifies

@@ -94,7 +94,7 @@ jobs:
         github.event.workflow_run.head_repository.id == github.repository_id))
     permissions:
       contents: read
-    uses: tsilva/.github/.github/workflows/vercel-prebuilt.yml@79830a9bca07e5124959e381617ffaa1c2773657
+    uses: tsilva/.github/.github/workflows/production-vercel-prebuilt.yml@main
     with:
       project_id: prj_fHkpL0snJLJPLXPilVo9KBVFrJ7G
       project_name: bodybeat
