@@ -16,6 +16,10 @@ and is scoped to the steps that call Vercel.
 
 Vite removes the Sentry SDK's internal debug statements from Production builds.
 Browser error capture still starts before React renders.
+The shared Sentry build uploads the browser source maps to `tsilva/bodybeat` under the exact commit
+and removes them from the deployable output. GitHub Production supplies
+`SENTRY_AUTH_TOKEN` to that build. The prerender build produces the static
+initial page without uploading source maps.
 
 The pinned shared prebuilt workflow builds the exact CI commit on a GitHub
 Actions runner. It uploads the build output as a staged Production deployment
