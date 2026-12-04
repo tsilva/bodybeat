@@ -94,12 +94,15 @@ jobs:
         github.event.workflow_run.head_repository.id == github.repository_id))
     permissions:
       contents: read
-    uses: tsilva/.github/.github/workflows/production-vercel-prebuilt.yml@main
+      actions: read
+      id-token: write
+    uses: tsilva/.github/.github/workflows/production-sentry-fleet-prebuilt.yml@06fa755dada20369912fb9d391a4d3055f4d1ac2
     with:
       project_id: prj_fHkpL0snJLJPLXPilVo9KBVFrJ7G
       project_name: bodybeat
       production_domains: '["bodybeat.tsilva.eu"]'
       public_environment: '["VITE_GA4_MEASUREMENT_ID","VITE_SENTRY_DSN"]'
+      inject_browser_maps: true
       promote: true
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

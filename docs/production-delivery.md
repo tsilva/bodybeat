@@ -8,7 +8,8 @@ successful main-push CI for the exact commit.
 
 The destination check verifies the pinned Vercel team, project and linked
 GitHub repository. Bodybeat has no private app configuration to sync. The
-source allowlist stays empty and the workflow has no Infisical reader access.
+source allowlist stays empty. The standalone Sentry uploader is the only job
+that uses the trusted Infisical reader.
 The build receives the explicitly public Production Config values
 `VITE_GA4_MEASUREMENT_ID` and `VITE_SENTRY_DSN`. The project-scoped
 `VERCEL_TOKEN` is available only in the main-only GitHub Production environment
@@ -17,14 +18,13 @@ and is scoped to the steps that call Vercel.
 Vite removes the Sentry SDK's internal debug statements from Production builds.
 Browser error capture still starts before React renders.
 
-The shared `production-vercel-prebuilt.yml@main` entry point calls the reviewed,
-pinned workflow to build the exact CI commit on a GitHub Actions runner. It uploads the build output as a staged Production deployment
-with no domains assigned. Before promotion, it verifies the staged deployment
-is READY and prebuilt and that Vercel metadata matches the commit and Actions
-run. It rechecks the current main commit before promoting and then verifies
-`bodybeat.tsilva.eu` points to that deployment. Automatic Vercel Git deployments
-remain disabled.
+The shared Production Sentry workflow builds the exact CI commit in GitHub
+Actions. It adds Debug IDs to the generated browser source maps, seals the
+matching JavaScript and source maps for the separate trusted uploader, and
+strips the maps from the deployment. Sentry must finish processing that
+release before promotion can assign the Production domain. Automatic Vercel
+Git deployments remain disabled.
 
-To check a release, match the successful CI SHA and the Production delivery
-run. In the delivery log, match **Verified staged prebuilt deployment** and
-**bodybeat.tsilva.eu is serving** to the same Vercel deployment ID.
+To check a release, match successful CI and Production delivery runs for the
+same SHA. The upload job confirms how many source-map pairs Sentry processed.
+The promotion job verifies that `bodybeat.tsilva.eu` serves the same staged deployment.
