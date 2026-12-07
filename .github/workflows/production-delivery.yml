@@ -83,7 +83,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: tsilva/.github/.github/workflows/production-sentry-fleet-prebuilt.yml@06fa755dada20369912fb9d391a4d3055f4d1ac2
+    uses: tsilva/.github/.github/workflows/production-sentry-fleet-prebuilt.yml@68c58730521d6e816c62926c3c0d77616f60cb70
     with:
       project_id: prj_fHkpL0snJLJPLXPilVo9KBVFrJ7G
       project_name: bodybeat
