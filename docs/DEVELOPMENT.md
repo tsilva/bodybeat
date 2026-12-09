@@ -19,7 +19,7 @@ pnpm check:content
 pnpm build
 ```
 
-The install policy blocks packages published within seven days and exotic subdependencies. Dependencies are pinned, the lockfile is tracked, and dependency lifecycle scripts are disabled. Vite's development server API builds the app without a framework plugin.
+The install policy blocks packages published within 24 hours and exotic subdependencies. Dependencies are pinned, the lockfile is tracked, and dependency lifecycle scripts are disabled. Vite's development server API builds the app without a framework plugin.
 
 Desktop/laptop requirements: a functioning WebGPU adapter **including inside module workers, plus WebGL2 GPU hand inference in a classic worker**, WebGL2, OffscreenCanvas, transferable ImageBitmap, a webcam, and Web Audio. Use HTTPS or localhost. Enable hardware acceleration if the GPU check fails. Current desktop Chrome or Edge is a useful starting point; actual support is tested at setup. No CPU or WebGL inference fallback is used. Headphones and a clear, well-lit space help.
 
