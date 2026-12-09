@@ -27,7 +27,7 @@ The sources retain alpha. The social export is composited over the app backgroun
 To recreate the base exports from the repository root:
 
 ```sh
-python3 /Users/tsilva/.codex/skills/private-skills/private-skills_create-image-assets/scripts/derive_assets.py \
+python3 /Users/tsilva/.agents/skills/private-skills_create-image-assets/scripts/derive_assets.py \
   --logo-source public/brand/sources/logo-source.png \
   --icon-source public/brand/sources/icon-source.png \
   --social-source public/brand/sources/social-source.png \
