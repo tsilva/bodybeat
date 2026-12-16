@@ -1,7 +1,7 @@
 # Bodybeat Production delivery
 
 The [Production delivery workflow](../.github/workflows/production-delivery.yml)
-runs after successful main-push CI. The shared `production-ci-check.yml@main`
+runs after successful main-push CI. The shared `production-ci-check.yml`
 workflow verifies the CI workflow, repository,
 run attempt and commit against GitHub and checks that the commit is still at
 the tip of `main`. Manual dispatches use the same gate and require already
