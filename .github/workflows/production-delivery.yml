@@ -47,23 +47,13 @@ jobs:
         github.event.workflow_run.path == '.github/workflows/ci.yml' &&
         github.event.workflow_run.repository.id == github.repository_id &&
         github.event.workflow_run.head_repository.id == github.repository_id))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    environment: Production
     permissions:
       contents: read
       actions: read
-    steps:
-      - name: Check out the exact main commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - name: Verify the destination with the empty source allowlist
-        run: python3 .github/scripts/production_delivery.py sync
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      id-token: write
+    uses: tsilva/.github/.github/workflows/vercel-fleet.yml@05a452b5f5ca0ad5fff9d41779aa242144094385
+    with:
+      operation: sync
 
   deploy:
     name: Build, stage and promote the exact CI commit
@@ -83,7 +73,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: tsilva/.github/.github/workflows/production-sentry-fleet-prebuilt.yml@06fa755dada20369912fb9d391a4d3055f4d1ac2
+    uses: tsilva/.github/.github/workflows/broker-sentry.yml@05a452b5f5ca0ad5fff9d41779aa242144094385
     with:
       project_id: prj_fHkpL0snJLJPLXPilVo9KBVFrJ7G
       project_name: bodybeat
@@ -91,5 +81,3 @@ jobs:
       public_environment: '["VITE_GA4_MEASUREMENT_ID","VITE_SENTRY_DSN"]'
       inject_browser_maps: true
       promote: true
-    secrets:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

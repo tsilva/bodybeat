@@ -12,9 +12,9 @@ GitHub repository. Bodybeat has no private app configuration to sync. The
 source allowlist stays empty. The standalone Sentry uploader is the only job
 that uses the trusted Infisical reader.
 The build receives the explicitly public Production Config values
-`VITE_GA4_MEASUREMENT_ID` and `VITE_SENTRY_DSN`. The project-scoped
-`VERCEL_TOKEN` is available only in the main-only GitHub Production environment
-and is scoped to the steps that call Vercel.
+`VITE_GA4_MEASUREMENT_ID` and `VITE_SENTRY_DSN`. The pinned broker reads
+`VERCEL_TOKEN` through GitHub OIDC from `bodybeat-vercel-broker` in Infisical
+(`prod`, root). Only the trusted Vercel operations receive it.
 
 Vite removes the Sentry SDK's internal debug statements from Production builds.
 Browser error capture still starts before React renders.
