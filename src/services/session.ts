@@ -1,3 +1,4 @@
+import { handWorkerUrl, poseModelUrl } from "./model-assets.ts";
 import type {
   Difficulty,
   InputSample,
@@ -769,7 +770,7 @@ export class SessionController {
       new URL("../workers/pose.worker.ts", import.meta.url),
       { type: "module" },
     );
-    const hands = new Worker(new URL("/workers/hands.js", location.origin));
+    const hands = new Worker(handWorkerUrl());
     this.probe = worker;
     this.probeHands = hands;
     this.set({
@@ -875,7 +876,7 @@ export class SessionController {
     };
     worker.postMessage({
       type: "init",
-      modelUrl: new URL("/models/movenet/model.json", location.origin).href,
+      modelUrl: poseModelUrl(),
     });
     hands.postMessage({ type: "init" });
   }

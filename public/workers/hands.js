@@ -1,11 +1,14 @@
-/* GPU hand inference stays off the UI thread. Runtime/model assets are local. */
+/* Keep the worker same-origin. A release may supply a content digest only. */
+const bundle = new URL(self.location.href).searchParams.get("bundle");
+const root = /^[a-f0-9]{64}$/.test(bundle || "")
+  ? "https://assets-bodybeat.tsilva.eu/site-assets/bundle/" + bundle + "/models/hands/"
+  : new URL("../models/hands/", self.location.href).href;
 self.exports = {};
-importScripts("../models/hands/vision_bundle.js");
+importScripts(root + "vision_bundle.js");
 let detector = null;
 self.onmessage = async ({ data }) => {
   if (data.type === "init") {
     try {
-      const root = new URL("../models/hands/", self.location.href).href;
       const files = await self.exports.FilesetResolver.forVisionTasks(root);
       detector = await self.exports.HandLandmarker.createFromOptions(files, {
         baseOptions: {

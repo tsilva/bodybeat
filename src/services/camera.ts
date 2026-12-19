@@ -1,3 +1,4 @@
+import { handWorkerUrl, poseModelUrl } from "./model-assets.ts";
 import { HandFusion, type HandPacket } from "../core/hands.ts";
 import type { Landmark } from "../core/types.ts";
 export type PosePacket = {
@@ -106,9 +107,7 @@ export class CameraService {
       { type: "module" },
     );
     const worker = this.worker;
-    const handWorker = (this.handWorker = new Worker(
-      new URL("/workers/hands.js", location.origin),
-    ));
+    const handWorker = (this.handWorker = new Worker(handWorkerUrl()));
     await new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(
         () =>
@@ -194,7 +193,7 @@ export class CameraService {
       handWorker.postMessage({ type: "init" });
       worker.postMessage({
         type: "init",
-        modelUrl: new URL("/models/movenet/model.json", location.origin).href,
+        modelUrl: poseModelUrl(),
       });
     });
     check();
