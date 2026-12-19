@@ -48,6 +48,10 @@ workflow publishes the following files to `assets-bodybeat.tsilva.eu`
 using immutable release URLs. Styles and the bundled MoveNet and MediaPipe runtime files are public.
 Keep the worker entry points and their parent module on the application origin.
 
+The model JSON, weight shards, hand landmark model and both WebAssembly
+variants use the bundle digest in `?v=` so Cloudflare caches their responses.
+The worker stays on the application origin. Local development uses plain URLs.
+
 Require matching asset hashes, CORS and cache headers before promotion.
 After deployment or rollback, verify signed-in rendering and CDN cache hits.
 Signed-out visits to the app must still redirect to Vercel SSO with

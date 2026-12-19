@@ -1,6 +1,7 @@
 /* Keep the worker same-origin. A release may supply a content digest only. */
 const bundle = new URL(self.location.href).searchParams.get("bundle");
-const root = /^[a-f0-9]{64}$/.test(bundle || "")
+const version = /^[a-f0-9]{64}$/.test(bundle || "") ? "?v=" + bundle : "";
+const root = version
   ? "https://assets-bodybeat.tsilva.eu/site-assets/bundle/" + bundle + "/models/hands/"
   : new URL("../models/hands/", self.location.href).href;
 self.exports = {};
@@ -9,10 +10,12 @@ let detector = null;
 self.onmessage = async ({ data }) => {
   if (data.type === "init") {
     try {
-      const files = await self.exports.FilesetResolver.forVisionTasks(root);
+      // The resolver inserts a slash before each runtime filename.
+      const files = await self.exports.FilesetResolver.forVisionTasks(root.slice(0, -1));
+      files.wasmBinaryPath += version;
       detector = await self.exports.HandLandmarker.createFromOptions(files, {
         baseOptions: {
-          modelAssetPath: root + "hand_landmarker.task",
+          modelAssetPath: root + "hand_landmarker.task" + version,
           delegate: "GPU",
         },
         canvas: new OffscreenCanvas(640, 480),
