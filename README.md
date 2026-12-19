@@ -6,6 +6,13 @@
   <!-- repo-tagline:end -->
 </p>
 
+<p align="center">
+  <a href="https://github.com/tsilva/bodybeat/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/tsilva/bodybeat/ci.yml?branch=main&amp;label=CI" alt="CI workflow status on main" /></a>
+  <a href="https://github.com/tsilva/bodybeat/actions/workflows/production-delivery.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/tsilva/bodybeat/production-delivery.yml?branch=main&amp;label=Deploy" alt="Production delivery workflow status on main" /></a>
+  <a href="https://github.com/tsilva/bodybeat/blob/main/README.md"><img src="https://img.shields.io/badge/Node.js-22.18%2B-blue" alt="Node.js 22.18+" /></a>
+  <a href="https://github.com/tsilva/bodybeat/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT license" /></a>
+</p>
+
 <p align="center"><a href="https://bodybeat.tsilva.eu">Live Demo</a></p>
 
 Bodybeat is a webcam rhythm game. Your left and right hands steer red and blue
