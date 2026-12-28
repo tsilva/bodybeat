@@ -51,7 +51,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: tsilva/.github/.github/workflows/vercel-fleet.yml@e7832a2bc5ea79017e7bd51fa776a5fdfdc9ac7b
+    uses: tsilva/.github/.github/workflows/vercel-fleet.yml@fe69e9edeee85d9fc0e508eb2eb848173a23786d
     with:
       operation: sync
 
@@ -73,7 +73,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: tsilva/.github/.github/workflows/broker-sentry.yml@e7832a2bc5ea79017e7bd51fa776a5fdfdc9ac7b
+    uses: tsilva/.github/.github/workflows/broker-sentry.yml@fe69e9edeee85d9fc0e508eb2eb848173a23786d
     with:
       project_id: prj_fHkpL0snJLJPLXPilVo9KBVFrJ7G
       project_name: bodybeat

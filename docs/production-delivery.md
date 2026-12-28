@@ -52,7 +52,13 @@ The model JSON, weight shards, hand landmark model and both WebAssembly
 variants use the bundle digest in `?v=` so Cloudflare caches their responses.
 The worker stays on the application origin. Local development uses plain URLs.
 
-Require matching asset hashes, CORS and cache headers before promotion.
+The release packager stages six MediaPipe files and three MoveNet files
+separately, checks their hashes and drops just those nine files from the
+Vercel output. Local builds still contain them. Verify every published URL,
+its hash, CORS and cache headers before staging on Vercel. Check that the
+promoted deployment has no matching model paths in Resources and still serves
+the protected worker. For rollback, restore the previous deployment with its
+original immutable bundle.
 After deployment or rollback, verify signed-in rendering and CDN cache hits.
 Signed-out visits to the app must still redirect to Vercel SSO with
 `no-store` and no shared cache hit. Retain prior assets for rollback.
