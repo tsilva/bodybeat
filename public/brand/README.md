@@ -4,9 +4,9 @@ The approved motion badge uses a warm-white sweeping figure, lime and lilac moti
 
 ## Sources and generation briefs
 
-- `sources/logo-source.png`: Preserve the approved Option 1 motion badge: a warm-white sweeping figure, lime arc at upper left, lilac arc at right, rounded dark-purple badge, lilac border, and large rounded **Bodybeat** lettering across the bottom. Use lime for “Body” and lilac for “beat”. Transparent outside the badge; opaque inside. No labels, extra copies, slogans, or ground shadows.
-- `sources/icon-source.png`: Create the matching text-free icon. Enlarge and center the sweeping figure; simplify each colored arc to one broad shape and remove tiny flecks and thin highlight lines. Preserve the rounded purple badge and lilac border. No letters, monograms, or glyphs. Transparent outside the badge.
-- `sources/social-source.png`: Create wide social artwork using the approved sweeping figure and two colored arcs on the left, large **Bodybeat** lettering on the right, and the exact line **Move with the music.** beneath it. Use a self-contained dark-purple plaque with a lilac boundary and transparent exterior.
+- `image-assets/sources/logo-source.png`: Preserve the approved Option 1 motion badge: a warm-white sweeping figure, lime arc at upper left, lilac arc at right, rounded dark-purple badge, lilac border, and large rounded **Bodybeat** lettering across the bottom. Use lime for “Body” and lilac for “beat”. Transparent outside the badge; opaque inside. No labels, extra copies, slogans, or ground shadows.
+- `image-assets/sources/icon-source.png`: Create the matching text-free icon. Enlarge and center the sweeping figure; simplify each colored arc to one broad shape and remove tiny flecks and thin highlight lines. Preserve the rounded purple badge and lilac border. No letters, monograms, or glyphs. Transparent outside the badge.
+- `image-assets/sources/social-source.png`: Create wide social artwork using the approved sweeping figure and two colored arcs on the left, large **Bodybeat** lettering on the right, and the exact line **Move with the music.** beneath it. Use a self-contained dark-purple plaque with a lilac boundary and transparent exterior.
 
 Palette: dark purple `#100d1d`, lime `#c8ff7a`, lilac `#d5a0ee`, and warm white. The sources include restrained highlights rather than requiring exact flat color values.
 
@@ -28,9 +28,9 @@ To recreate the base exports from the repository root:
 
 ```sh
 python3 /Users/tsilva/.agents/skills/private-skills_create-image-assets/scripts/derive_assets.py \
-  --logo-source public/brand/sources/logo-source.png \
-  --icon-source public/brand/sources/icon-source.png \
-  --social-source public/brand/sources/social-source.png \
+  --logo-source image-assets/sources/logo-source.png \
+  --icon-source image-assets/sources/icon-source.png \
+  --social-source image-assets/sources/social-source.png \
   --out-dir public/brand --root-dir . --project-name Bodybeat \
   --targets web-seo --sync-root-logo
 ```

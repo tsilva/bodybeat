@@ -56,3 +56,10 @@ Require matching asset hashes, CORS and cache headers before promotion.
 After deployment or rollback, verify signed-in rendering and CDN cache hits.
 Signed-out visits to the app must still redirect to Vercel SSO with
 `no-store` and no shared cache hit. Retain prior assets for rollback.
+
+## Design originals
+
+Keep the three source PNGs under `image-assets/sources/` alongside the
+provenance record. Vite copies everything under `public/` to the deployment.
+Keep only the generated browser exports there. Verify the source hashes against
+`image-assets/provenance.json` before regenerating exports.
